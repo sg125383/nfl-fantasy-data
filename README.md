@@ -31,6 +31,8 @@ During the season, run both scripts weekly to pick up new games.
 
 | `backup_rb_games` | backup RB × game (REG + POST) | Every game by an RB who wasn't his team's lead back entering the game. The lead back is the team's RB with the most carries over its previous 3 games. Includes `backup_rank` (2 = RB2), `lead_out` (lead back didn't play), `took_over` (backup led the team's RBs in carries), fantasy points in all three scoring formats, expected points, usage and explosive plays. Built by `scripts/build_backup_rb.py`. |
 
+| `backup_trust` | backup RB × team × season | The **Backup Trust Score**: expected carries (`bts_carries`), an index where 100 = a typical RB1 workload (`bts_index`), and expected PPR (`bts_ppr`) if the RB1 sits. Also includes the inputs: `trust_ratio`, `gl_trust_ratio`, `backup_carry_share`, and the team's rushing volume and efficiency indexes. Built by `scripts/backup_trust.py`. |
+
 Each table is provided as both `.parquet` and `.csv`. The CSV opens in Excel.
 
 ### `data/raw/`: the nflverse source tables

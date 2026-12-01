@@ -9,7 +9,7 @@
    COLOUR white ground, black ink, signal red for locks and injuries, green only for players available in your league
    TYPE Archivo expanded 800 for title and numerals + Archivo text
    LAYOUT tabs and title across the top with save status, then the active tab full width; phone: grid scrolls with pinned names, setup stacks */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0e0e0e,#f2f2f2);--grey:light-dark(#6b6b6b,#9a9a9a);--rule:light-dark(#d9d9d9,#2e2e2e);--soft:light-dark(#f3f3f3,#1a1a1a);--red:light-dark(#e4002b,#ff4d5e);--green:light-dark(#008a17,#0aac23);--greenbg:light-dark(#e6f4e8,#10291a)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0e0e0e,#f2f2f2);--grey:light-dark(#6b6b6b,#9a9a9a);--rule:light-dark(#d9d9d9,#2e2e2e);--soft:light-dark(#f3f3f3,#1a1a1a);--red:light-dark(#e4002b,#ff4d5e);--green:light-dark(#008a17,#0aac23);--greenbg:light-dark(#e6f4e8,#10291a);--start:light-dark(#00791a,#0b7d24)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;margin:0}
@@ -52,9 +52,18 @@ td.c{padding:5px}
 .cell .day.lock{color:var(--red);font-weight:700}
 .cell .slot{grid-column:1/-1;font-size:12px;font-weight:800;margin-top:2px}
 .cell .tag{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--red)}
-.cell.start{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.cell.start .day{color:color-mix(in srgb,var(--bg) 70%,var(--ink))}
-.cell.start .day.lock,.cell.start .tag{color:#ff6b7a}
+.cell.start{background:var(--start);color:#fff;border-color:var(--start)}
+.cell.start .day{color:rgba(255,255,255,.82)}
+.cell.start .day.lock,.cell.start .tag{color:#ffd6dc}
+.wbox{border:2px solid var(--ink);padding:14px 18px;margin:0 0 22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:start}
+.wbox.hit{border-color:var(--start);background:var(--greenbg)}
+.wbox h3{margin:0;font-size:17px}
+.wbox p{margin:0;font-size:15px}
+.wbox ul{margin:4px 0 0;padding:0;list-style:none;grid-column:1/-1}
+.wbox li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:6px 0;border-top:1px solid var(--rule);font-size:15px}
+.wbox li small{color:var(--grey);font-size:13px}
+.wbox li .g{font-weight:800;color:var(--start);white-space:nowrap;text-align:right}
+.wbox a{color:var(--ink);font-weight:700;white-space:nowrap}
 .cell.bye,.cell.out{background:repeating-linear-gradient(135deg,var(--soft) 0 6px,var(--bg) 6px 12px);color:var(--grey);font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .cell.out{color:var(--red)}
 .cell.out small{font-weight:400;font-size:12px}
@@ -66,7 +75,7 @@ tfoot td{padding:10px 5px;border-top:2px solid var(--ink);font-weight:800;font-s
 tfoot td.name{font-size:15px;font-stretch:100%}
 .key{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px;font-size:14px;color:var(--grey)}
 .key i{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:6px;border:1px solid var(--rule)}
-.key .k-start{background:var(--ink);border-color:var(--ink)}
+.key .k-start{background:var(--start);border-color:var(--start)}
 .key .k-bye{background:repeating-linear-gradient(135deg,var(--soft) 0 4px,var(--bg) 4px 8px)}
 .key .k-lock{border:0;width:auto;height:auto;font-style:normal;color:var(--red);font-weight:700;margin-right:4px}
 .key .k-green{background:var(--greenbg);border-color:var(--green)}
@@ -174,6 +183,7 @@ input[type=number]{max-width:6em}
 
 <div id="v-lineup">
 <section class="band" style="padding-top:0"><div class="wrap">
+  <div class="wbox" id="wvbox" hidden></div>
   <div class="scroll"><table id="grid"></table></div>
   <div class="key">
     <span><i class="k-start"></i>Starting, with slot</span>
@@ -410,7 +420,7 @@ function renderLineup(rows,L){
 function renderWaivers(rows,L,av){
   const W=D.meta.weeks,PO=new Set(cfg.playoffs);
   const pool=D.players.filter(p=>!p.ir&&av.isAvail(p.id,p.o)&&games(p).some(g=>g.pts>=5));
-  let hits=0;const best1=[];
+  let hits=0;const best1=[],wins=[];
   $('wvweeks').innerHTML=W.map(([w,d],i)=>{
     const base=weekPool(rows,i),l=L[i];
     const lst=pool.map(c=>{const g=cell(c,i);if(!g||g.kind!=='game')return null;
@@ -420,6 +430,7 @@ function renderWaivers(rows,L,av){
       if(!vs&&gain<=1e-9)return null;
       return{c,g,gain,gap:gain>1e-9?gain:g.pts-vs.pts,vs};}).filter(Boolean).sort((a,b)=>b.gap-a.gap);
     const win=lst.filter(x=>x.gain>1e-9);hits+=win.length;if(lst[0])best1.push({x:lst[0],w});
+    win.forEach(x=>wins.push({...x,w}));
     const weakest=[...l.lu].sort((a,b)=>a[1].pts-b[1].pts)[0];
     const rowsH=lst.slice(0,Math.max(5,win.length)).map(x=>{
       const[dd,md]=fmtDay(x.g.date),rise=(x.c.xr||0)>=3;
@@ -436,7 +447,29 @@ function renderWaivers(rows,L,av){
   const ups=mine?pool.map(c=>({c,v:ppg(c)})).filter(x=>x.v>mine.v).sort((a,b)=>b.v-a.v).slice(0,10):[];
   $('benchsub').textContent=mine?`Available players projected for more points per game the rest of the way than ${mine.r.n}, your lowest-projected player (${f1(mine.v)} a game).`:'Add players to your roster to see bench upgrades.';
   $('bench').innerHTML=mine?`<thead><tr><th>Player</th><th>Pos</th><th class="num">Rostered</th><th class="num">Proj / g</th><th class="num">vs ${esc(short(mine.r.n))}</th></tr></thead><tbody>${ups.map(x=>`<tr><td><b>${esc(x.c.n)}</b> <small style="color:var(--grey)">${esc(x.c.t)}</small></td><td>${esc(x.c.p)}</td><td class="num">${x.c.o==null?'–':x.c.o+'%'}</td><td class="num">${f1(x.v)}</td><td class="num">+${f1(x.v-mine.v)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">None this week.</td></tr>'}</tbody>`:'';
-  return{hits,best1};
+  return{hits,best1,wins,risers};
+}
+
+// Lineup-tab box: waiver players projected to outscore one of your starters (or the closest calls)
+function renderWaiverBox(wv){
+  const el=$('wvbox');
+  if(!cfg.roster.length){el.hidden=true;return}
+  el.hidden=false;
+  if(wv.wins.length){
+    const by=new Map();
+    wv.wins.forEach(x=>{if(!by.has(x.c.id))by.set(x.c.id,[]);by.get(x.c.id).push(x)});
+    const ps=[...by.values()].sort((a,b)=>b.reduce((s,x)=>s+x.gain,0)-a.reduce((s,x)=>s+x.gain,0)).slice(0,6);
+    el.className='wbox hit';
+    el.innerHTML=`<h3>Waiver pickups projected to outscore one of your starters</h3><a href="#waivers">All waiver targets</a>
+      <ul>${ps.map(arr=>{const c=arr[0].c,tot=arr.reduce((s,x)=>s+x.gain,0);
+        return`<li><span><b>${esc(c.n)}</b> <small>${esc(c.p)} · ${esc(c.t)} · ${c.o==null?'unranked':c.o+'% rostered'}${(c.xr||0)>=3?' · <span class="up">rising usage</span>':''}</small><br><small>${arr.map(x=>`Week ${x.w}: ${f1(x.g.pts)} pts, over ${esc(short(x.vs?x.vs.r.n:'an empty slot'))}`).join(' · ')}</small></span><span class="g">+${f1(tot)} pts</span></li>`}).join('')}</ul>`;
+  }else{
+    let close=null;wv.best1.forEach(b=>{if(!close||b.x.gap>close.x.gap)close=b});
+    const top=wv.risers.slice(0,3);
+    el.className='wbox';
+    el.innerHTML=`<h3>No waiver player is projected to outscore one of your starters</h3><a href="#waivers">All waiver targets</a>
+      <p>${close?`Closest: ${esc(close.x.c.n)} (${esc(close.x.c.p)}, ${esc(close.x.c.t)}), ${f1(-close.x.gap)} points short of ${esc(close.x.vs.r.n)} in week ${close.w}. `:''}${top.length?`Breakout watch, usage rising: ${esc(list(top.map(c=>`${c.n} (${c.p}, +${f1(c.xr)} expected pts a game)`)))}.`:''}</p>`;
+  }
 }
 
 // ---------------------------------------------------------------- backups tab
@@ -495,6 +528,7 @@ function render(){
   const av=availability();
   renderLineup(rows,L);
   const wv=renderWaivers(rows,L,av);
+  renderWaiverBox(wv);
   const bk=renderBackups(av);
   renderSetup(av);
   const range=`weeks ${W[0][0]}–${W.at(-1)[0]}`;

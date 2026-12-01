@@ -9,7 +9,7 @@
    COLOUR white ground, black ink, signal red for lineup locks, injuries and rising usage, green only for backups to grab off waivers
    TYPE Archivo expanded 800 for title and numerals + Archivo text
    LAYOUT tabs and title across the top with the update stamp, then the active tab full width; phone: grid scrolls with pinned names */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0e0e0e,#f2f2f2);--grey:light-dark(#6b6b6b,#9a9a9a);--rule:light-dark(#d9d9d9,#2e2e2e);--soft:light-dark(#f3f3f3,#1a1a1a);--red:light-dark(#e4002b,#ff4d5e);--green:light-dark(#008a17,#0aac23);--greenbg:light-dark(#e6f4e8,#10291a)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0e0e0e,#f2f2f2);--grey:light-dark(#6b6b6b,#9a9a9a);--rule:light-dark(#d9d9d9,#2e2e2e);--soft:light-dark(#f3f3f3,#1a1a1a);--red:light-dark(#e4002b,#ff4d5e);--green:light-dark(#008a17,#0aac23);--greenbg:light-dark(#e6f4e8,#10291a);--start:light-dark(#00791a,#0b7d24)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;margin:0}
@@ -51,9 +51,18 @@ td.c{padding:5px}
 .cell .day.lock{color:var(--red);font-weight:700}
 .cell .slot{grid-column:1/-1;font-size:12px;font-weight:800;margin-top:2px}
 .cell .tag{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--red)}
-.cell.start{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.cell.start .day{color:color-mix(in srgb,var(--bg) 70%,var(--ink))}
-.cell.start .day.lock,.cell.start .tag{color:#ff6b7a}
+.cell.start{background:var(--start);color:#fff;border-color:var(--start)}
+.cell.start .day{color:rgba(255,255,255,.82)}
+.cell.start .day.lock,.cell.start .tag{color:#ffd6dc}
+.wbox{border:2px solid var(--ink);padding:14px 18px;margin:0 0 22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:start}
+.wbox.hit{border-color:var(--start);background:var(--greenbg)}
+.wbox h3{margin:0;font-size:17px}
+.wbox p{margin:0;font-size:15px}
+.wbox ul{margin:4px 0 0;padding:0;list-style:none;grid-column:1/-1}
+.wbox li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:6px 0;border-top:1px solid var(--rule);font-size:15px}
+.wbox li small{color:var(--grey);font-size:13px}
+.wbox li .g{font-weight:800;color:var(--start);white-space:nowrap;text-align:right}
+.wbox a{color:var(--ink);font-weight:700;white-space:nowrap}
 .cell.bye,.cell.out{background:repeating-linear-gradient(135deg,var(--soft) 0 6px,var(--bg) 6px 12px);color:var(--grey);font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .cell.out{color:var(--red)}
 .cell.out small{font-weight:400;font-size:12px}
@@ -65,7 +74,7 @@ tfoot td{padding:10px 5px;border-top:2px solid var(--ink);font-weight:800;font-s
 tfoot td.name{font-size:15px;font-stretch:100%}
 .key{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px;font-size:14px;color:var(--grey)}
 .key i{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:6px;border:1px solid var(--rule)}
-.key .k-start{background:var(--ink);border-color:var(--ink)}
+.key .k-start{background:var(--start);border-color:var(--start)}
 .key .k-bye{background:repeating-linear-gradient(135deg,var(--soft) 0 4px,var(--bg) 4px 8px)}
 .key .k-lock{border:0;width:auto;height:auto;font-style:normal;color:var(--red);font-weight:700;margin-right:4px}
 .key .k-green{background:var(--greenbg);border-color:var(--green)}
@@ -140,6 +149,7 @@ tr.off .ibar span i{background:var(--grey)}
 
 <div id="v-lineup">
 <section class="band" style="padding-top:0"><div class="wrap">
+  <div class="wbox" id="wvbox"></div>
   <div class="scroll" style="margin-top:0"><table id="grid"></table></div>
   <div class="key">
     <span><i class="k-start"></i>Starting, with slot</span>
@@ -307,6 +317,27 @@ function renderWaivers(){
   return{hits,W};
 }
 
+// Lineup-tab box: waiver players projected to outscore one of your starters (or the closest calls)
+function renderWaiverBox(W){
+  const el=document.getElementById('wvbox');
+  const wins=W.flatMap((l,i)=>l.filter(x=>x.gain>1e-9).map(x=>({...x,w:WEEKS[i][0]})));
+  if(wins.length){
+    const by=new Map();
+    wins.forEach(x=>{if(!by.has(x.c.player))by.set(x.c.player,[]);by.get(x.c.player).push(x)});
+    const ps=[...by.values()].sort((a,b)=>b.reduce((s,x)=>s+x.gain,0)-a.reduce((s,x)=>s+x.gain,0)).slice(0,6);
+    el.className='wbox hit';
+    el.innerHTML=`<h3>Waiver pickups projected to outscore one of your starters</h3><a href="#waivers">All waiver targets</a>
+      <ul>${ps.map(arr=>{const c=arr[0].c,tot=arr.reduce((s,x)=>s+x.gain,0);
+        return`<li><span><b>${esc(c.player)}</b> <small>${esc(c.pos)} · ${esc(c.team)} · ${c.owned}% rostered${(c.xfp_rise||0)>=3?' · <span class="up">rising usage</span>':''}</small><br><small>${arr.map(x=>`Week ${x.w}: ${f1(x.g.pts)} pts, over ${esc(x.vs?short(x.vs.r.player):'an empty slot')}`).join(' · ')}</small></span><span class="g">+${f1(tot)} pts</span></li>`}).join('')}</ul>`;
+  }else{
+    let close=null;W.forEach((l,i)=>{if(l[0]&&(!close||l[0].gap>close.x.gap))close={x:l[0],w:WEEKS[i][0]}});
+    const top=WV.filter(c=>(c.xfp_rise||0)>=3).sort((a,b)=>b.xfp_rise-a.xfp_rise).slice(0,3);
+    el.className='wbox';
+    el.innerHTML=`<h3>No waiver player is projected to outscore one of your starters</h3><a href="#waivers">All waiver targets</a>
+      <p>${close?`Closest: ${esc(close.x.c.player)} (${esc(close.x.c.pos)}, ${esc(close.x.c.team)}), ${f1(-close.x.gap)} points short of ${esc(close.x.vs.r.player)} in week ${close.w}. `:''}${top.length?`Breakout watch, usage rising: ${esc(list(top.map(c=>`${c.player} (${c.pos}, +${f1(c.xfp_rise)} expected pts a game)`)))}.`:''}</p>`;
+  }
+}
+
 function renderBackups(){
   const mineRB=new Set(P.filter(p=>p.pos==='RB').map(p=>p.player));
   const mark=100/130*100;
@@ -331,6 +362,7 @@ function renderBackups(){
 function render(){
   renderLineup();
   const{hits,W}=renderWaivers();
+  renderWaiverBox(W);
   const bk=renderBackups();
   const cur=L[0];
   const wkStart=cur.lu.map(([,x])=>short(x.r.player));

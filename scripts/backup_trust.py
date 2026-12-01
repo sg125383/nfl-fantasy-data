@@ -161,7 +161,7 @@ def main() -> None:
          .with_columns(bts_index=pl.col("bts_carries") / pl.col("lg_rb1_carries") * 100,
                        bts_ppr=ppr_fit[1] + ppr_fit[0] * pl.col("bts_carries"))
          .with_columns(backup_rank=pl.col("bts_carries").rank("ordinal", descending=True).over("team", "season") + 1))
-    cols = ["season", "team", "player", "player_id", "rb1", "backup_rank", "games", "games_with_rb1", "games_without_rb1",
+    cols = ["season", "team", "player", "player_id", "rb1", "rb1_id", "backup_rank", "games", "games_with_rb1", "games_without_rb1",
             "rb1_share", "share_with", "trust_ratio", "gl_trust_ratio", "backup_carry_share", "share_without", "inherited_share",
             "rush_att_pg", "rush_att_index", "rush_yds_pg", "rush_yds_index", "rush_epa_per_carry", "rush_epa_vs_avg",
             "bts_carries", "bts_index", "bts_ppr", "carries_pg", "ppr_pg", "carries_without", "ppr_without"]

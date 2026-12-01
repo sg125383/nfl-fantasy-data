@@ -1,0 +1,15 @@
+{
+  "season": 2026,
+  "scoring": "PPR",
+  "roster": {
+    "RB": ["Chase Brown", "Emmett Johnson", "Ashton Jeanty", "Ollie Gordon II", "Josh Jacobs", "Jadarian Price"],
+    "WR": ["Matthew Golden", "Rashee Rice", "Zay Flowers"],
+    "TE": ["Tyler Warren", "T.J. Hockenson"]
+  },
+  "slots": {"RB": 2, "WR": 2, "TE": 1, "FLEX": 1},
+  "flex_positions": ["RB", "WR", "TE"],
+  "playoff_weeks": [15, 16, 17],
+  "waiver_max_rostered_pct": 50,
+  "backup_trust_min_index": 90,
+  "artifact_url": "https://claude.ai/artifact/Bv4DaxWSHhqznW44M2N4Ue"
+}

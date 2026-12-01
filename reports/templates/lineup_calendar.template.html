@@ -1,0 +1,361 @@
+<title>Lineup Calendar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a personal lineup tool, refreshed twice a week
+   IDEA a Swiss railway departures board: weeks are departures, players are lines, starting slots are lit
+   PICTURE the roster x week grid, starters solid black with their slot; waiver tab: per-week boards; backups tab: trust bars
+   COLOUR white ground, black ink, signal red for lineup locks, injuries and rising usage, green only for backups to grab off waivers
+   TYPE Archivo expanded 800 for title and numerals + Archivo text
+   LAYOUT tabs and title across the top with the update stamp, then the active tab full width; phone: grid scrolls with pinned names */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0e0e0e,#f2f2f2);--grey:light-dark(#6b6b6b,#9a9a9a);--rule:light-dark(#d9d9d9,#2e2e2e);--soft:light-dark(#f3f3f3,#1a1a1a);--red:light-dark(#e4002b,#ff4d5e);--green:light-dark(#008a17,#0aac23);--greenbg:light-dark(#e6f4e8,#10291a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.tabs{display:flex;flex-wrap:wrap;border-bottom:2px solid var(--ink);margin-bottom:22px}
+.tabs a{font:700 15px Archivo,sans-serif;padding:12px 18px;min-height:44px;color:var(--grey);text-decoration:none;border:2px solid transparent;border-bottom:0;margin-bottom:-2px}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--ink);background:var(--bg)}
+.tabs a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.tabs .n{display:inline-block;min-width:1.6em;margin-left:6px;padding:0 5px;font-size:12px;background:var(--ink);color:var(--bg);text-align:center}
+.tabs .n.g{background:var(--green);color:#fff}
+header{border-top:8px solid var(--ink);padding-top:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800;font-stretch:112%;line-height:1.05;letter-spacing:-.02em;margin:0}
+.lede{margin:10px 0 0;font-size:17px;max-width:66ch}
+.lede b{font-weight:700}
+.stamp{font-size:13px;color:var(--grey);text-align:right;max-width:30ch}
+.stamp b{display:block;color:var(--ink);font-size:15px}
+.scroll{overflow-x:auto;margin-top:28px;border-top:2px solid var(--ink)}
+table{border-collapse:separate;border-spacing:0;width:100%}
+#grid{min-width:880px}
+th,td{padding:0;text-align:left;vertical-align:top}
+#grid thead th{padding:12px 8px 10px;border-bottom:1px solid var(--rule);font-weight:400}
+thead .wk{font-size:28px;font-weight:800;font-stretch:112%;line-height:1;font-variant-numeric:tabular-nums}
+thead .dates{display:block;font-size:13px;color:var(--grey);margin-top:4px;white-space:nowrap}
+thead .po{display:block;font-size:13px;font-weight:700;margin-top:2px}
+th.name,td.name{position:sticky;left:0;background:var(--bg);z-index:1;padding:10px 14px 10px 0;width:190px}
+td.name b{display:block;font-weight:700;font-size:15px;line-height:1.2}
+td.name small{color:var(--grey);font-size:13px}
+.flag{color:var(--red);font-weight:700}
+tr.grp td{padding:16px 0 4px;font-size:13px;font-weight:700;color:var(--grey);border-top:2px solid var(--ink)}
+tr.grp:first-child td{border-top:0}
+tbody tr.p+tr.p td{border-top:1px solid var(--rule)}
+td.c{padding:5px}
+.cell{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 6px;padding:8px 10px;min-height:66px;border:1px solid var(--rule);background:var(--fill,var(--bg))}
+.cell .opp{font-size:14px;font-weight:600}
+.cell .pts{font-size:24px;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;grid-row:span 2;align-self:center;line-height:1}
+.cell .day{font-size:13px;color:var(--grey);white-space:nowrap}
+.cell .day.lock{color:var(--red);font-weight:700}
+.cell .slot{grid-column:1/-1;font-size:12px;font-weight:800;margin-top:2px}
+.cell .tag{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--red)}
+.cell.start{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cell.start .day{color:color-mix(in srgb,var(--bg) 70%,var(--ink))}
+.cell.start .day.lock,.cell.start .tag{color:#ff6b7a}
+.cell.bye,.cell.out{background:repeating-linear-gradient(135deg,var(--soft) 0 6px,var(--bg) 6px 12px);color:var(--grey);font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.cell.out{color:var(--red)}
+.cell.out small{font-weight:400;font-size:12px}
+td.ros{padding:10px 0 10px 14px;text-align:right;white-space:nowrap}
+td.ros b{font-size:22px;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;display:block;line-height:1.1}
+td.ros small{color:var(--grey);font-size:13px}
+.po-col{background:var(--soft)}
+tfoot td{padding:10px 5px;border-top:2px solid var(--ink);font-weight:800;font-stretch:112%;font-size:20px;font-variant-numeric:tabular-nums}
+tfoot td.name{font-size:15px;font-stretch:100%}
+.key{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px;font-size:14px;color:var(--grey)}
+.key i{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:6px;border:1px solid var(--rule)}
+.key .k-start{background:var(--ink);border-color:var(--ink)}
+.key .k-bye{background:repeating-linear-gradient(135deg,var(--soft) 0 4px,var(--bg) 4px 8px)}
+.key .k-lock{border:0;width:auto;height:auto;font-style:normal;color:var(--red);font-weight:700;margin-right:4px}
+.key .k-green{background:var(--greenbg);border-color:var(--green)}
+h2{font-size:28px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.1;margin:0 0 6px}
+.sub{color:var(--grey);margin:0 0 20px;max-width:72ch}
+.weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 24px;border-top:2px solid var(--ink)}
+.wkcard{padding:14px 0 16px;border-bottom:1px solid var(--rule)}
+.wkcard h3{margin:0 0 8px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.wkcard h3 span{color:var(--grey);font-weight:400}
+.wkcard ol{list-style:none;margin:0;padding:0}
+.wkcard li{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:6px;padding:3px 0;font-size:15px;align-items:baseline}
+.wkcard li .r{color:var(--grey);font-size:12px;font-weight:700}
+.wkcard li .v{font-variant-numeric:tabular-nums;font-weight:700}
+.wkcard li.tot{border-top:2px solid var(--ink);margin-top:4px;padding-top:5px;font-weight:800}
+.wkcard .bench{font-size:13px;color:var(--grey);margin:8px 0 0}
+.wv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:0 32px;border-top:2px solid var(--ink)}
+.wvweek{padding:14px 0 18px;border-bottom:1px solid var(--rule)}
+.wvweek h3{margin:0 0 2px;font-size:17px;font-weight:800;font-stretch:112%;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.wvweek h3 span{font-size:13px;color:var(--grey);font-weight:400;font-stretch:100%}
+.wvweek .bar{font-size:13px;color:var(--grey);margin:0 0 8px}
+.wvrow{display:grid;grid-template-columns:minmax(0,1fr) auto 5.6em;gap:4px 12px;padding:7px 0;border-top:1px solid var(--rule);align-items:center}
+.wvrow b{font-weight:700;font-size:15px}
+.wvrow small{display:block;color:var(--grey);font-size:13px}
+.wvrow .p{font-size:20px;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;text-align:right}
+.gap{font-size:13px;font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding:3px 6px}
+.gap.neg{color:var(--grey);font-weight:600}
+.gap.pos{background:var(--ink);color:var(--bg)}
+.gap small{display:block;font-weight:400;font-size:12px;color:inherit;opacity:.85}
+.up{color:var(--red);font-weight:700}
+.wvempty{padding:10px 0;color:var(--grey);font-size:14px}
+.tbl{border-top:2px solid var(--ink)}
+.tbl th{font-size:13px;color:var(--grey);font-weight:600;padding:10px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--rule);font-size:15px}
+.tbl td.num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bk td{vertical-align:middle}
+.bk tr.off td{color:var(--grey)}
+.bk tr.avail td{background:var(--greenbg)}
+.bk tr.avail td:first-child{box-shadow:inset 4px 0 0 var(--green)}
+.bk .pill{display:inline-block;font-size:12px;font-weight:800;padding:1px 7px;margin-left:6px;vertical-align:1px;background:var(--green);color:#fff}
+.bk .own{display:inline-block;font-size:12px;font-weight:700;margin-left:6px;color:var(--red)}
+.ibar{display:grid;grid-template-columns:minmax(80px,1fr) 2.6em;gap:8px;align-items:center;min-width:150px}
+.ibar span{position:relative;height:12px;background:var(--soft)}
+.ibar span i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.ibar span::after{content:"";position:absolute;left:var(--mark);top:-3px;bottom:-3px;border-left:2px solid var(--red)}
+.ibar b{text-align:right;font-variant-numeric:tabular-nums}
+tr.avail .ibar span i{background:var(--green)}
+tr.off .ibar span i{background:var(--grey)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:32px 48px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 40px;border-top:2px solid var(--ink);padding-top:18px}
+.notes h3{margin:0 0 4px;font-size:16px}
+.notes p{margin:0;font-size:15px;max-width:60ch}
+.notes ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+.fine{font-size:13px;color:var(--grey);margin-top:24px}
+@media(max-width:720px){header{grid-template-columns:minmax(0,1fr)}.stamp{text-align:left}}
+@media(max-width:600px){th.name,td.name{width:132px;padding-right:8px}td.name b{font-size:14px}#grid{min-width:780px}.cell .pts{font-size:20px}.tbl{font-size:13px}.tbl th,.tbl td{padding:6px 4px}.wvrow{grid-template-columns:minmax(0,1fr) auto 5em}}
+</style>
+
+<section class="band"><div class="wrap">
+  <nav class="tabs" aria-label="Views">
+    <a href="#lineup" data-tab="lineup">Lineup</a>
+    <a href="#waivers" data-tab="waivers">Waiver targets<span class="n" id="wvcount">0</span></a>
+    <a href="#backups" data-tab="backups">Trusted backups<span class="n g" id="bkcount">0</span></a>
+  </nav>
+  <header>
+    <div>
+      <h1 id="title">Lineup calendar</h1>
+      <p class="lede" id="lede"></p>
+    </div>
+    <p class="stamp" id="stamp"></p>
+  </header>
+</div></section>
+
+<div id="v-lineup">
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="scroll" style="margin-top:0"><table id="grid"></table></div>
+  <div class="key">
+    <span><i class="k-start"></i>Starting, with slot</span>
+    <span><i></i>Bench (darker = more projected points)</span>
+    <span><i class="k-bye"></i>Bye or ruled out</span>
+    <span><i class="k-lock">Thu</i>Not a Sunday game: set your lineup early</span>
+  </div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Your lineup each week</h2>
+  <p class="sub" id="slotsub"></p>
+  <div class="weeks" id="weeks"></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap"><div class="notes" id="notes"></div></div></section>
+</div>
+
+<div id="v-waivers" hidden>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Best pickups each week</h2>
+  <p class="sub">Each waiver player is added to your roster and your lineup is re-optimized. A black box means the pickup would start and raise your projected total. Grey shows how far short the player is of the starter they'd have to beat.</p>
+  <div class="wv" id="wvweeks"></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2>Breakout watch</h2>
+    <p class="sub">Waiver players whose expected fantasy points (their workload) over the last 3 games are at least 3 above their earlier season average. Rising usage tends to come before rising points.</p>
+    <div class="scroll" style="margin-top:0"><table class="tbl" id="risers"></table></div>
+  </div>
+  <div>
+    <h2>Bench upgrades</h2>
+    <p class="sub" id="benchsub"></p>
+    <div class="scroll" style="margin-top:0"><table class="tbl" id="bench"></table></div>
+  </div>
+</div></section>
+</div>
+
+<div id="v-backups" hidden>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="bkh2">Trusted backup RBs</h2>
+  <p class="sub">The trust index is how many carries a backup would get if his RB1 sat, scaled so 100 equals a typical RB1 workload. It comes from his share of the team's backup carries, his workload compared with the RB1's, and how often the team runs. <b style="color:var(--green)">Green rows are likely on waivers</b>, so look for them there.</p>
+  <div class="scroll" style="margin-top:0"><table class="tbl bk" id="bktable"></table></div>
+  <div class="key">
+    <span><i class="k-green"></i>Likely on waivers: rostered in under the waiver cutoff</span>
+  </div>
+  <div class="notes" style="margin-top:28px">
+    <div><h3>Pure backups vs. committee backs</h3><p>A backup who already shares the backfield gets part of his score from work he gets now. The index best measures backup value for players getting few carries today, where it's the size of the jump that matters.</p></div>
+    <div><h3>How the index was checked</h3><p>It was fitted on 881 backups in past games where the RB1 sat (2012 on). Grouped by the index's prediction, the backups' actual carry shares matched it closely, from about 20% to 55%. That check uses the same games the index was fitted on.</p></div>
+  </div>
+</div></section>
+</div>
+
+<section class="band" style="padding-top:0"><div class="wrap"><p class="fine" style="margin-top:0" id="fine"></p></div></section>
+
+<script>
+{
+// Everything below comes from scripts/weekly_update.py
+const D=/*DATA*/{};
+const M=D.meta,WEEKS=D.weeks,PO=new Set(M.playoffs),SLOTS=Object.entries(M.slots),FLEX=M.flex,FLEXOK=new Set(M.flex_positions);
+const P=D.players,WV=D.waivers,BK=D.backups;
+let tab='lineup';
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fmtDay=d=>{const t=new Date(d+'T12:00:00');return[DOW[t.getDay()],`${t.getMonth()+1}/${t.getDate()}`]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const short=n=>n.replace(/ (II|III|IV|Jr\.|Sr\.)$/,'').split(' ').slice(-1)[0];
+const f1=x=>x.toFixed(1);
+const games=p=>p.weeks.filter(w=>w&&w.kind==='game');
+const ppg=p=>{const g=games(p);return g.length?g.reduce((a,w)=>a+w.pts,0)/g.length:0};
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+
+function best(pool){
+  pool=[...pool].sort((a,b)=>b.pts-a.pts);
+  const slot=new Map(),lu=[];
+  SLOTS.forEach(([pos,n])=>{if(pos!=='FLEX')pool.filter(x=>x.pos===pos).slice(0,n).forEach(x=>{slot.set(x.id,pos);lu.push([pos,x])})});
+  pool.filter(x=>!slot.has(x.id)&&FLEXOK.has(x.pos)).slice(0,FLEX).forEach(x=>{slot.set(x.id,'FLEX');lu.push(['FLEX',x])});
+  return{slot,lu,total:lu.reduce((a,[,x])=>a+x.pts,0),bench:pool.filter(x=>!slot.has(x.id))};
+}
+const weekPool=i=>P.map((r,ri)=>({id:ri,pos:r.pos,r,w:r.weeks[i],pts:r.weeks[i]&&r.weeks[i].kind==='game'?r.weeks[i].pts:null})).filter(x=>x.pts!=null);
+const L=WEEKS.map((_,i)=>best(weekPool(i)));
+
+function renderLineup(){
+  const head=`<thead><tr><th class="name"></th>${WEEKS.map(([w,d])=>`<th class="${PO.has(w)?'po-col':''}"><span class="wk">${w}</span><span class="dates">${esc(d)}</span>${PO.has(w)?'<span class="po">Playoffs</span>':''}</th>`).join('')}<th style="text-align:right"><span class="dates">Rest of season</span><span class="dates">pts / game</span></th></tr></thead>`;
+  let body='',lastPos='';
+  P.forEach((r,ri)=>{
+    if(r.pos!==lastPos){lastPos=r.pos;body+=`<tr class="grp"><td colspan="${WEEKS.length+2}">${{RB:'Running backs',WR:'Wide receivers',TE:'Tight ends'}[r.pos]||esc(r.pos)}</td></tr>`}
+    const cells=r.weeks.map((w,i)=>{
+      const po=PO.has(WEEKS[i][0])?'po-col':'';
+      if(!w)return`<td class="c ${po}"><div class="cell bye">BYE</div></td>`;
+      if(w.kind==='out')return`<td class="c ${po}"><div class="cell out">OUT<small>${esc(w.tag||'')}</small></div></td>`;
+      const[d,md]=fmtDay(w.date),lock=d!=='Sun',s=L[i].slot.get(ri);
+      const shade=Math.round(Math.max(0,Math.min(1,(w.pts-4)/18))*38);
+      const fill=s?'':`style="--fill:color-mix(in srgb,var(--ink) ${shade}%,var(--bg))"`;
+      const dk=!s&&shade>30?' style="color:var(--bg)"':'';
+      const tag=w.played?`Played: ${w.actual==null?'final pending':f1(w.actual)+' pts'}`:(w.tag||'');
+      return`<td class="c ${po}"><div class="cell${s?' start':''}" ${fill} title="${esc(r.player)} ${w.home?'vs':'@'} ${esc(w.opp)}: ${w.pts} pts projected">
+        <span class="opp"${dk}>${w.home?'vs ':'@'}${esc(w.opp)}</span><span class="pts"${dk}>${f1(w.pts)}</span>
+        <span class="day${lock?' lock':''}">${d} ${md}</span>${s?`<span class="slot">${s}</span>`:''}${tag?`<span class="tag">${esc(tag)}</span>`:''}</div></td>`;
+    }).join('');
+    const g=games(r);
+    const note=r.note?` · <span class="flag">${esc(r.note)}</span>`:'';
+    body+=`<tr class="p"><td class="name"><b>${esc(r.player)}</b><small>${esc(r.pos)} · ${esc(r.team)}${note}</small></td>${cells}<td class="ros"><b>${g.length?f1(ppg(r)):'–'}</b><small>${g.length} games</small></td></tr>`;
+  });
+  const tot=L.reduce((a,l)=>a+l.total,0);
+  const foot=`<tfoot><tr><td class="name">Lineup total</td>${L.map((l,i)=>`<td class="${PO.has(WEEKS[i][0])?'po-col':''}">${f1(l.total)}</td>`).join('')}<td style="text-align:right">${tot.toFixed(0)}</td></tr></tfoot>`;
+  document.getElementById('grid').innerHTML=head+`<tbody>${body}</tbody>`+foot;
+  document.getElementById('weeks').innerHTML=WEEKS.map(([w,d],i)=>{
+    const l=L[i];
+    const li=l.lu.map(([s,x])=>`<li><span class="r">${s}</span><span>${esc(x.r.player)}</span><span class="v">${f1(x.pts)}</span></li>`).join('');
+    const bench=l.bench.map(x=>`${short(x.r.player)} ${f1(x.pts)}`).join(', ');
+    const off=P.filter(r=>!r.weeks[i]||r.weeks[i].kind==='out').map(r=>short(r.player)+(r.weeks[i]?' (out)':''));
+    return`<div class="wkcard"><h3>Week ${w}<span>${esc(d)}${PO.has(w)?' · playoffs':''}</span></h3><ol>${li}<li class="tot"><span></span><span>Total</span><span class="v">${f1(l.total)}</span></li></ol>
+      <p class="bench">Bench: ${esc(bench)||'none'}${off.length?`<br>Bye or out: ${esc(off.join(', '))}`:''}</p></div>`;
+  }).join('');
+  document.getElementById('slotsub').textContent=`${SLOTS.map(([p,n])=>`${n} ${p}`).join(', ')}${M.flex_positions.length?` (FLEX = ${M.flex_positions.join(', ')})`:''}, filled to get the most projected ${M.scoring} points.`;
+
+  // Notes written from this week's data
+  const notes=[];
+  const totals=L.map(l=>l.total),minI=totals.indexOf(Math.min(...totals));
+  const avgOther=totals.filter((_,i)=>i!==minI).reduce((a,b)=>a+b,0)/Math.max(1,totals.length-1);
+  const byes=P.filter(r=>!r.weeks[minI]).map(r=>r.player);
+  if(totals.length>1&&avgOther-totals[minI]>3)notes.push(`<div><h3>Week ${WEEKS[minI][0]} is your thinnest week</h3><p>It's projected about ${f1(avgOther-totals[minI])} points below your other weeks${byes.length?`, with ${esc(list(byes))} on bye`:''}.</p></div>`);
+  const inj=P.filter(r=>r.status_text);
+  if(inj.length)notes.push(`<div><h3>Injury report, week ${M.week}</h3><ul>${inj.map(r=>`<li><b>${esc(r.player)}</b>: ${esc(r.status_text)}</li>`).join('')}</ul></div>`);
+  const fills=P.filter(r=>r.fill_in);
+  if(fills.length)notes.push(`<div><h3>Backups stepping in</h3><ul>${fills.map(r=>`<li><b>${esc(r.player)}</b>: ${esc(r.fill_in)}</li>`).join('')}</ul></div>`);
+  const cur=L[0];
+  const lastIn=cur.lu.filter(([s])=>s==='FLEX').map(([,x])=>x)[0],firstOut=cur.bench.filter(x=>FLEXOK.has(x.pos))[0];
+  if(lastIn&&firstOut&&lastIn.pts-firstOut.pts<1)notes.push(`<div><h3>Coin flip at FLEX in week ${M.week}</h3><p>${esc(lastIn.r.player)} (${f1(lastIn.pts)}) and ${esc(firstOut.r.player)} (${f1(firstOut.pts)}) are within a point. Go with whoever has the cleaner injury report.</p></div>`);
+  notes.push(`<div><h3>Treat close numbers as ties</h3><p>Each position has its own regression, trained on 2018 to last week. This season they've missed by about ${Object.entries(M.mae).map(([p,v])=>`${f1(v)} points for ${p}s`).join(', ')} per game, so a 1–2 point gap is a coin flip.</p></div>`);
+  document.getElementById('notes').innerHTML=notes.join('');
+}
+
+function waiverWeeks(){
+  return WEEKS.map((_,i)=>{
+    const base=weekPool(i),l=L[i];
+    return WV.filter(c=>c.weeks[i]&&c.weeks[i].kind==='game').map(c=>{
+      const me={id:'w',pos:c.pos,pts:c.weeks[i].pts};
+      const nb=best([...base,me]),gain=nb.total-l.total;
+      let vs;
+      if(gain>1e-9){const gone=l.lu.find(([,x])=>!nb.slot.has(x.id));vs=gone?gone[1]:null}
+      else vs=l.lu.filter(([s])=>s===c.pos||s==='FLEX').map(([,x])=>x).sort((a,b)=>a.pts-b.pts)[0];
+      return{c,g:c.weeks[i],gain,gap:gain>1e-9?gain:me.pts-(vs?vs.pts:0),vs};
+    }).filter(x=>x.vs).sort((a,b)=>b.gap-a.gap);
+  });
+}
+function renderWaivers(){
+  const W=waiverWeeks();let hits=0;
+  document.getElementById('wvweeks').innerHTML=WEEKS.map(([w,d],i)=>{
+    const lst=W[i],win=lst.filter(x=>x.gain>1e-9);hits+=win.length;
+    const weakest=[...L[i].lu].sort((a,b)=>a[1].pts-b[1].pts)[0];
+    const rowsH=lst.slice(0,Math.max(5,win.length)).map(x=>{
+      const[dd,md]=fmtDay(x.g.date),rise=(x.c.xfp_rise||0)>=3;
+      const gapH=x.gain>1e-9?`<span class="gap pos">+${f1(x.gain)}<small>starts over ${esc(short(x.vs.r.player))}</small></span>`:`<span class="gap neg">${f1(x.gap)}<small>vs ${esc(short(x.vs.r.player))}</small></span>`;
+      return`<div class="wvrow"><div><b>${esc(x.c.player)}</b><small>${esc(x.c.pos)} · ${esc(x.c.team)} ${x.g.home?'vs':'@'} ${esc(x.g.opp)} · <span class="${dd!=='Sun'?'flag':''}">${dd} ${md}</span> · ${x.c.owned}% rostered${rise?' · <span class="up">rising</span>':''}${x.c.injury?` · <span class="flag">${esc(x.c.injury)}</span>`:''}</small></div>${gapH}<span class="p">${f1(x.g.pts)}</span></div>`;
+    }).join('');
+    return`<div class="wvweek"><h3>Week ${w}<span>${esc(d)}${PO.has(w)?' · playoffs':''}</span></h3>
+      <p class="bar">${win.length?`<span class="up">${win.length} pickup${win.length>1?'s':''} would start.</span>`:'No pickup beats your starters.'}${weakest?` Weakest starter: ${esc(weakest[1].r.player)} (${weakest[0]}) ${f1(weakest[1].pts)}`:''}</p>${rowsH||'<p class="wvempty">No waiver players with a game this week.</p>'}</div>`;
+  }).join('');
+  document.getElementById('wvcount').textContent=hits;
+  const risers=WV.filter(c=>(c.xfp_rise||0)>=3).sort((a,b)=>b.xfp_rise-a.xfp_rise);
+  document.getElementById('risers').innerHTML=`<thead><tr><th>Player</th><th>Pos</th><th class="num">Rostered</th><th class="num">xFP last 3</th><th class="num">Change</th><th class="num">Proj / g</th></tr></thead><tbody>${risers.map(c=>`<tr><td><b>${esc(c.player)}</b> <small style="color:var(--grey)">${esc(c.team)}</small></td><td>${esc(c.pos)}</td><td class="num">${c.owned}%</td><td class="num">${f1(c.xfp_last3)}</td><td class="num up">+${f1(c.xfp_rise)}</td><td class="num">${f1(ppg(c))}</td></tr>`).join('')||'<tr><td colspan="6">No risers this week.</td></tr>'}</tbody>`;
+  const mine=P.map(r=>({r,v:ppg(r)})).filter(x=>x.v>0).sort((a,b)=>a.v-b.v)[0];
+  const ups=mine?WV.map(c=>({c,v:ppg(c)})).filter(x=>x.v>mine.v).sort((a,b)=>b.v-a.v):[];
+  document.getElementById('benchsub').textContent=mine?`Waiver players projected for more points per game the rest of the way than ${mine.r.player}, your lowest-projected player (${f1(mine.v)} a game). They won't start, but they're a better use of the roster spot.`:'';
+  document.getElementById('bench').innerHTML=mine?`<thead><tr><th>Player</th><th>Pos</th><th class="num">Rostered</th><th class="num">Proj / g</th><th class="num">vs ${esc(short(mine.r.player))}</th></tr></thead><tbody>${ups.slice(0,10).map(x=>`<tr><td><b>${esc(x.c.player)}</b> <small style="color:var(--grey)">${esc(x.c.team)}</small></td><td>${esc(x.c.pos)}</td><td class="num">${x.c.owned}%</td><td class="num">${f1(x.v)}</td><td class="num">+${f1(x.v-mine.v)}</td></tr>`).join('')||'<tr><td colspan="5">None this week.</td></tr>'}</tbody>`:'';
+  return{hits,W};
+}
+
+function renderBackups(){
+  const mineRB=new Set(P.filter(p=>p.pos==='RB').map(p=>p.player));
+  const mark=100/130*100;
+  const row=r=>{
+    const avail=r.active&&r.ros!=null&&r.ros<M.waiver_max;
+    const own=mineRB.has(r.player)?'<span class="own">on your team</span>':mineRB.has(r.rb1)?'<span class="own">your handcuff</span>':'';
+    return`<tr class="${r.active?'':'off'} ${avail&&!mineRB.has(r.player)?'avail':''}"><td><b>${esc(r.player)}</b>${avail&&!mineRB.has(r.player)?'<span class="pill">On waivers</span>':''}${own}<br><small style="color:var(--grey)">${esc(r.team)} · behind ${esc(r.rb1)}</small></td>
+      <td><div class="ibar" style="--mark:${mark}%"><span><i style="width:${Math.min(100,r.idx/130*100)}%"></i></span><b>${r.idx.toFixed(0)}</b></div></td>
+      <td class="num">${f1(r.now)} → <b>${f1(r.car)}</b></td><td class="num">${f1(r.ppr)}</td>
+      <td class="num">${Math.round(r.bcs*100)}%</td><td class="num">${r.ros==null?'–':r.ros.toFixed(0)+'%'}</td>
+      <td>${r.active?'Active':`<span class="flag">${esc(r.status)}</span>`}</td></tr>`;
+  };
+  const act=BK.filter(r=>r.active),off=BK.filter(r=>!r.active);
+  const avail=act.filter(r=>r.ros!=null&&r.ros<M.waiver_max&&!mineRB.has(r.player));
+  document.getElementById('bktable').innerHTML=`<thead><tr><th>Backup</th><th>Trust index <span style="color:var(--red)">|</span> = 100</th><th class="num">Carries now → if RB1 sits</th><th class="num">PPR if RB1 sits</th><th class="num">Share of backup carries</th><th class="num">Fantasy rostered</th><th>NFL status</th></tr></thead>
+    <tbody>${act.map(row).join('')}${off.length?`<tr><td colspan="7" style="padding-top:18px;font-size:13px;color:var(--grey)">Not currently active</td></tr>${off.map(row).join('')}`:''}</tbody>`;
+  document.getElementById('bkh2').textContent=`RB2s with a trust index above ${M.bk_min}`;
+  document.getElementById('bkcount').textContent=avail.length;
+  return{act,avail,mineRB};
+}
+
+function render(){
+  renderLineup();
+  const{hits,W}=renderWaivers();
+  const bk=renderBackups();
+  const cur=L[0];
+  const wkStart=cur.lu.map(([,x])=>short(x.r.player));
+  // "core" = players starting in every remaining week after this one
+  const later=L.slice(1),cnt=new Map();
+  later.forEach(l=>l.lu.forEach(([,x])=>cnt.set(x.r.player,(cnt.get(x.r.player)||0)+1)));
+  const core=[...cnt].filter(([,n])=>later.length&&n===later.length).map(([p])=>short(p));
+  let close=null;W.forEach((l,i)=>{if(l[0]&&(!close||l[0].gap>close.x.gap))close={x:l[0],w:WEEKS[i][0]}});
+  const lineupTxt=`<b>Week ${M.week}: start ${esc(list(wkStart))}.</b>${core.length?` From week ${M.week+1} your core is ${esc(list(core))}.`:''}`;
+  const wvTxt=hits?`<b>${hits} waiver pickup${hits>1?'s':''} would crack your lineup.</b> They're marked in black below, with the starter each one replaces.`
+    :`<b>No waiver player under ${M.waiver_max}% rostered is projected to beat one of your starters.</b>${close?` The closest is ${esc(close.x.c.player)} in week ${close.w}, ${f1(-close.x.gap)} points short of ${esc(close.x.vs.r.player)}.`:''} Watch the breakout list, since rising usage is how that changes.`;
+  const hc=bk.act.filter(r=>bk.mineRB.has(r.rb1)).map(r=>`${r.player} (behind your ${short(r.rb1)})`);
+  const bkTxt=`<b>${bk.avail.length} of ${bk.act.length} trusted backups are likely on waivers</b>, highlighted in green.${bk.avail.length?` Best available: ${esc(list(bk.avail.slice(0,3).map(r=>`${r.player} (${r.team}, index ${r.idx.toFixed(0)})`)))}.`:''}${hc.length?` Handcuffs to your starters: ${esc(list(hc))}.`:''}`;
+  document.getElementById('title').textContent={waivers:`Waiver targets, weeks ${WEEKS[0][0]}–${WEEKS.at(-1)[0]}`,backups:`Trusted backup RBs, ${M.season}`,lineup:`Lineup calendar, weeks ${WEEKS[0][0]}–${WEEKS.at(-1)[0]}`}[tab];
+  document.getElementById('lede').innerHTML={waivers:wvTxt,backups:bkTxt,lineup:lineupTxt}[tab];
+  document.getElementById('stamp').innerHTML=`<b>Updated ${esc(M.updated)}</b>Injury report: week ${M.injury_week}${M.injury_week<M.week?' (week '+M.week+' report not out yet)':''}. Stats through week ${M.stats_through}.`;
+  document.getElementById('fine').textContent=`Full ${M.scoring}. Data from nflverse. "On waivers" = rostered in under ${M.waiver_max}% of ESPN and Yahoo leagues (FantasyPros, ${M.roster_pct_date}), which are mostly 10-team; your league may differ. Players ruled Out, Doubtful or on injured reserve get no projection that week; Questionable players are flagged. Weeks ${[...PO].join(', ')} are shaded as the fantasy playoffs. Refreshed automatically Wednesday evening and Saturday morning. Model: github.com/sg125383/nfl-fantasy-data (private).`;
+}
+function route(){
+  tab={'#waivers':'waivers','#backups':'backups'}[location.hash]||'lineup';
+  ['lineup','waivers','backups'].forEach(t=>document.getElementById('v-'+t).hidden=tab!==t);
+  document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.tab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  render();
+}
+window.addEventListener('hashchange',route);
+route();
+}
+</script>

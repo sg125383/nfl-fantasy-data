@@ -316,6 +316,23 @@ def project(g, tg, model, player_ids, season, from_week):
     return pl.concat([games, proj.filter(pl.col("opp") == "BYE")], how="diagonal_relaxed").sort("player", "week")
 
 
+def fit_and_project(pos: str, player_ids: list[str], season: int, from_week: int,
+                    g: pl.DataFrame | None = None, tg: pl.DataFrame | None = None) -> tuple[pl.DataFrame, float]:
+    """Fit the position model on everything before `from_week` and project the remaining weeks.
+    Returns (projections, out-of-sample MAE on this season's completed weeks)."""
+    g = position_games(pos) if g is None else g
+    tg = team_games() if tg is None else tg
+    data = training_frame(g, tg)
+    done = (pl.col("season") == season) & (pl.col("week") < from_week)
+    test = data.filter(done)
+    mae = float("nan")
+    if test.height:
+        mv = Model(data.filter(pl.col("season") < season))
+        mae = float(np.abs(test["ppr"].to_numpy() - mv.predict(test)).mean())
+    model = Model(data.filter((pl.col("season") < season) | done))
+    return project(g, tg, model, player_ids, season, from_week), mae
+
+
 # ----------------------------------------------------------------------------- main
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

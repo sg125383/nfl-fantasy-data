@@ -29,6 +29,8 @@ During the season, run both scripts weekly to pick up new games.
 | `fantasy_weekly` | player × game (REG + POST) | Standard, half-PPR and PPR points; expected points; snap %; target, air-yards and carry share; WOPR; box-score stats. QB/RB/WR/TE/K only. |
 | `fantasy_season` | player × season (REG only) | Season totals, points per game in each format, positional finish, and **`next_ppg_ppr` / `next_ppg_half` / `next_games`**, the following season's results, ready to use as training targets. |
 
+| `backup_rb_games` | backup RB × game (REG + POST) | Every game by an RB who wasn't his team's lead back entering the game. The lead back is the team's RB with the most carries over its previous 3 games. Includes `backup_rank` (2 = RB2), `lead_out` (lead back didn't play), `took_over` (backup led the team's RBs in carries), fantasy points in all three scoring formats, expected points, usage and explosive plays. Built by `scripts/build_backup_rb.py`. |
+
 Each table is provided as both `.parquet` and `.csv`. The CSV opens in Excel.
 
 ### `data/raw/`: the nflverse source tables

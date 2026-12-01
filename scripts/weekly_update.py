@@ -131,6 +131,17 @@ def main() -> None:
     all_names = [n for v in roster.values() for n in v]
     pool = waiver_pool(cfg["waiver_max_rostered_pct"], all_names)
     tg = m.team_games()
+    # Vacated carries for the RB model: a team's RB1 ruled out this week (or on IR for every week)
+    bt0 = pl.read_parquet(PROC / "backup_trust.parquet").filter(pl.col("season") == S)
+    vacated = {}
+    for team, rb1_id, share in bt0.select("team", "rb1_id", "rb1_share").unique().rows():
+        e1, _ = status_of(rb1_id)
+        if e1 == "out":
+            vacated[(team, week)] = share or 0.0
+        elif e1 == "ir":
+            vacated.update({(team, w): share or 0.0 for w in weeks})
+    if vacated:
+        print("RB1s out -> vacated carry share:", {k: round(v, 2) for k, v in vacated.items()})
     proj_all, mae, roster_ids, waiver_info, universe_info = [], {}, {}, [], []
     for pos in ["RB", "WR", "TE"]:
         g = m.position_games(pos)
@@ -149,7 +160,7 @@ def main() -> None:
         # app universe: everyone at this position who played in the last 4 weeks, plus your roster
         active = trend.filter(pl.col("last_week") >= week - 4)["player_id"].to_list()
         uni = list(dict.fromkeys(mine + cand["player_id"].to_list() + active))
-        proj, mae[pos] = m.fit_and_project(pos, uni, S, week, g, tg)
+        proj, mae[pos] = m.fit_and_project(pos, uni, S, week, g, tg, vacated if pos == "RB" else None)
         proj_all.append(proj.with_columns(pos=pl.lit(pos)))
         recs = (g.sort("player_id", "season", "week")
                 .with_columns(r=m.ewm(pl.col("receptions"), m.HL_PLAYER, "player_id", False))

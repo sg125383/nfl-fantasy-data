@@ -58,8 +58,8 @@ def expert_ranks() -> pl.DataFrame:
 
 def our_predictions(pos: str) -> pl.DataFrame:
     g = m.position_games(pos)
-    data = m.training_frame(g, m.team_games())
-    model = m.Model(data.filter(pl.col("season") < SEASON))
+    data = m.training_frame(g, m.team_games(), pos)
+    model = m.Model(data.filter(pl.col("season") < SEASON), m.features_for(pos))
     test = data.filter(pl.col("season") == SEASON)
     return test.select("player_id", "week", "game_id", pl.col("player_display_name").alias("player"),
                        pl.col("ppr").alias("actual")).with_columns(pred=pl.Series(model.predict(test)), pos=pl.lit(pos))

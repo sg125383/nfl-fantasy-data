@@ -80,6 +80,29 @@ FEATURES = {
     "f_hist": "History vs. this opponent",
 }
 
+# Extra RB features (adopted after scripts/rb_model_experiments.py: walk-forward 2023-2026
+# MAE 4.46 -> 4.34, pairwise start/sit accuracy 76.5% -> 77.3%; k-means roles and tree models
+# added nothing on top of these).
+RB_EXTRA = {
+    "vacated": "Vacated carry share (teammates missing)",
+    "vac_x_backup": "Vacated share x backup role",
+    "prev_share": "Last game carry share",
+    "prev_snap": "Last game snap share",
+    "prev_tgt": "Last game target share",
+    "prev_ppr": "Last game PPR pts",
+    "s2_share": "Carry share (short memory)",
+    "s2_snap": "Snap share (short memory)",
+    "s2_xfp": "Expected pts (short memory)",
+    "implied_total": "Vegas implied team total",
+    "fav_by": "Vegas spread (favored by)",
+    "season_games": "Games played this season",
+}
+ALL_LABELS = {**FEATURES, **RB_EXTRA}
+
+
+def features_for(pos: str) -> list[str]:
+    return list(FEATURES) + (list(RB_EXTRA) if pos == "RB" else [])
+
 
 def fix(col: str) -> pl.Expr:
     return pl.col(col).replace(TEAM_FIX)
@@ -227,54 +250,103 @@ def add_history(g: pl.DataFrame) -> pl.DataFrame:
 
 
 # ---------------------------------------------------------------------------- model
-def training_frame(g: pl.DataFrame, tg: pl.DataFrame) -> pl.DataFrame:
+def vegas_table() -> pl.DataFrame:
+    sch = pl.read_parquet(RAW / "schedules.parquet").filter(pl.col("game_type") == "REG")
+    return pl.concat([
+        sch.select("game_id", fix("home_team").alias("team"), pl.col("spread_line").alias("fav_by"), "total_line"),
+        sch.select("game_id", fix("away_team").alias("team"), (-pl.col("spread_line")).alias("fav_by"), "total_line"),
+    ]).with_columns(implied_total=(pl.col("total_line") + pl.col("fav_by")) / 2).drop("total_line")
+
+
+def rb_extras(g: pl.DataFrame) -> pl.DataFrame:
+    """Pre-game RB_EXTRA features, one row per (player_id, game_id)."""
+    g = g.sort("player_id", "season", "week")
+    post = add_player_form(g, shift=False).select("player_id", "team", "game_id", post_share="f_carry_share")
+    tgm = (g.select("team", "season", "week", "game_id").unique().sort("team", "season", "week")
+           .with_columns(prev_game=pl.col("game_id").shift(1).over("team", "season")))
+    prev_rbs = post.select("team", pl.col("game_id").alias("prev_game"), pl.col("player_id").alias("rb"), "post_share")
+    present = g.select("team", "game_id", pl.col("player_id").alias("rb"))
+    vac = (tgm.join(prev_rbs, on=["team", "prev_game"]).join(present, on=["team", "game_id", "rb"], how="anti")
+           .group_by("team", "game_id").agg(vacated=pl.col("post_share").fill_null(0).sum()))
+    sh = lambda c: pl.col(c).shift(1).over("player_id")  # noqa: E731
+    mom = g.with_columns(
+        prev_share=sh("carry_share"), prev_snap=sh("snap"), prev_tgt=sh("target_share"), prev_ppr=sh("ppr"),
+        s2_share=ewm(pl.col("carry_share"), 1.5, "player_id", True),
+        s2_snap=ewm(pl.col("snap"), 1.5, "player_id", True),
+        s2_xfp=ewm(pl.col("xfp"), 1.5, "player_id", True),
+        season_games=pl.int_range(pl.len()).over("player_id", "season"),
+    ).select("player_id", "game_id", "team", "prev_share", "prev_snap", "prev_tgt", "prev_ppr",
+             "s2_share", "s2_snap", "s2_xfp", "season_games")
+    return (mom.join(vac, on=["team", "game_id"], how="left").join(vegas_table(), on=["team", "game_id"], how="left")
+            .with_columns(pl.col("vacated").fill_null(0)).drop("team"))
+
+
+def training_frame(g: pl.DataFrame, tg: pl.DataFrame, pos: str | None = None) -> pl.DataFrame:
     pre = add_history(add_player_form(g, shift=True))
     dfn = defense_table(g, shift=True).select("def_team", "game_id", "d_ppr", "d_expl", "d_ypc")
     tf = team_form(tg, shift=True)
     own = tf.select("team", "game_id", "home", "t_pts")
     opp = tf.select(pl.col("team").alias("opp"), "game_id", pl.col("t_pa").alias("o_pa"))
-    return (
+    out = (
         pre.join(dfn, left_on=["opp", "game_id"], right_on=["def_team", "game_id"], how="left")
         .join(own, on=["team", "game_id"], how="left")
         .join(opp, on=["opp", "game_id"], how="left")
         .filter(pl.col("n_prior") >= MIN_PRIOR_GAMES)
     )
+    if pos == "RB":
+        out = out.join(rb_extras(g), on=["player_id", "game_id"], how="left").with_columns(
+            vac_x_backup=pl.col("vacated") * (1 - pl.col("f_carry_share").fill_null(0)).clip(0, 1))
+    return out
 
 
-def fill_features(df: pl.DataFrame, medians: dict[str, float]) -> pl.DataFrame:
+def fill_features(df: pl.DataFrame, medians: dict[str, float], feats: list[str] | None = None) -> pl.DataFrame:
+    feats = list(FEATURES) if feats is None else feats
     return df.with_columns(
-        [pl.col(c).cast(pl.Float64).fill_nan(None).fill_null(medians[c]) for c in FEATURES]
+        [pl.col(c).cast(pl.Float64).fill_nan(None).fill_null(medians[c]) for c in feats]
     ).with_columns(
         pl.col("f_ypr").clip(0, 25), pl.col("f_ypc").clip(0, 10), pl.col("f_yac").clip(0, 8)
     )
 
 
 class Model:
-    def __init__(self, train: pl.DataFrame):
-        self.medians = {c: train[c].cast(pl.Float64).fill_nan(None).median() for c in FEATURES}
-        t = fill_features(train, self.medians)
-        X = t.select(list(FEATURES)).to_numpy()
+    def __init__(self, train: pl.DataFrame, feats: list[str] | None = None):
+        self.feats = list(FEATURES) if feats is None else list(feats)
+        self.medians = {c: train[c].cast(pl.Float64).fill_nan(None).median() for c in self.feats}
+        self.medians = {c: (0.0 if v is None else v) for c, v in self.medians.items()}
+        t = fill_features(train, self.medians, self.feats)
+        X = t.select(self.feats).to_numpy()
         self.mu, self.sd = X.mean(0), X.std(0)
         self.sd[self.sd == 0] = 1.0  # e.g. a feature that's always the median for this position
         self.res = sm.OLS(t["ppr"].to_numpy(), sm.add_constant((X - self.mu) / self.sd)).fit(cov_type="HC1")
         self.resid = self.res.resid
 
     def predict(self, df: pl.DataFrame) -> np.ndarray:
-        X = fill_features(df, self.medians).select(list(FEATURES)).to_numpy()
+        X = fill_features(df, self.medians, self.feats).select(self.feats).to_numpy()
         return self.res.predict(sm.add_constant((X - self.mu) / self.sd, has_constant="add"))
 
     def coef_table(self) -> pl.DataFrame:
         return pl.DataFrame({
-            "feature": [FEATURES[c] for c in FEATURES],
+            "feature": [ALL_LABELS[c] for c in self.feats],
             "pts_per_1sd": np.round(self.res.params[1:], 2),
             "p_value": np.round(self.res.pvalues[1:], 4),
         }).sort(pl.col("pts_per_1sd").abs(), descending=True)
 
 
 # ------------------------------------------------------------------------- project
-def project(g, tg, model, player_ids, season, from_week):
+def project(g, tg, model, player_ids, season, from_week, vacated: dict | None = None):
+    """vacated: optional {(team, week): carry share of RBs ruled out} from the injury report (RB model)."""
     post = add_player_form(g, shift=False)
     state = post.group_by("player_id").agg(pl.all().sort_by("season", "week").last())
+    rb = "vacated" in model.feats
+    if rb:
+        s2 = (g.sort("player_id", "season", "week").with_columns(
+            s2_share=ewm(pl.col("carry_share"), 1.5, "player_id", False),
+            s2_snap=ewm(pl.col("snap"), 1.5, "player_id", False),
+            s2_xfp=ewm(pl.col("xfp"), 1.5, "player_id", False))
+            .group_by("player_id").agg(pl.col("s2_share", "s2_snap", "s2_xfp").last(),
+                                       season_games=(pl.col("season") == season).sum()))
+        s2 = {r["player_id"]: r for r in s2.rows(named=True)}
+        vg = {(r["game_id"], r["team"]): r for r in vegas_table().rows(named=True)}
     hist = add_history(add_player_form(g, shift=True)).filter(pl.col("resid").is_not_null()) \
         .group_by("player_id", "opp").agg(h_n=pl.len(), h_sum=pl.col("resid").sum(), h_avg_ppr=pl.col("ppr").mean())
     dstate = defense_table(g, shift=False).group_by("def_team").agg(pl.all().sort_by("season", "week").last())
@@ -302,6 +374,16 @@ def project(g, tg, model, player_ids, season, from_week):
             row.update(d_ppr=d["d_ppr"][0], d_expl=d["d_expl"][0], d_ypc=d["d_ypc"][0])
             row["t_pts"] = tstate.filter(pl.col("team") == team)["t_pts"][0]
             row["o_pa"] = tstate.filter(pl.col("team") == opp)["t_pa"][0]
+            if rb:
+                vac = float((vacated or {}).get((team, wk), 0.0))
+                fcs = st["f_carry_share"][0] or 0.0
+                s = s2.get(pid, {})
+                v = vg.get((m["game_id"][0], team), {})
+                row.update(prev_share=st["carry_share"][0], prev_snap=st["snap"][0], prev_tgt=st["target_share"][0],
+                           prev_ppr=st["ppr"][0], s2_share=s.get("s2_share"), s2_snap=s.get("s2_snap"),
+                           s2_xfp=s.get("s2_xfp"), season_games=s.get("season_games", 0), vacated=vac,
+                           vac_x_backup=vac * min(1.0, max(0.0, 1 - fcs)),
+                           implied_total=v.get("implied_total"), fav_by=v.get("fav_by"))
             rows.append(row)
     proj = pl.DataFrame(rows, infer_schema_length=None)
     games = proj.filter(pl.col("opp") != "BYE")
@@ -317,20 +399,22 @@ def project(g, tg, model, player_ids, season, from_week):
 
 
 def fit_and_project(pos: str, player_ids: list[str], season: int, from_week: int,
-                    g: pl.DataFrame | None = None, tg: pl.DataFrame | None = None) -> tuple[pl.DataFrame, float]:
+                    g: pl.DataFrame | None = None, tg: pl.DataFrame | None = None,
+                    vacated: dict | None = None) -> tuple[pl.DataFrame, float]:
     """Fit the position model on everything before `from_week` and project the remaining weeks.
     Returns (projections, out-of-sample MAE on this season's completed weeks)."""
     g = position_games(pos) if g is None else g
     tg = team_games() if tg is None else tg
-    data = training_frame(g, tg)
+    feats = features_for(pos)
+    data = training_frame(g, tg, pos)
     done = (pl.col("season") == season) & (pl.col("week") < from_week)
     test = data.filter(done)
     mae = float("nan")
     if test.height:
-        mv = Model(data.filter(pl.col("season") < season))
+        mv = Model(data.filter(pl.col("season") < season), feats)
         mae = float(np.abs(test["ppr"].to_numpy() - mv.predict(test)).mean())
-    model = Model(data.filter((pl.col("season") < season) | done))
-    return project(g, tg, model, player_ids, season, from_week), mae
+    model = Model(data.filter((pl.col("season") < season) | done), feats)
+    return project(g, tg, model, player_ids, season, from_week, vacated), mae
 
 
 # ----------------------------------------------------------------------------- main
@@ -351,20 +435,21 @@ def main() -> None:
     if missing:
         raise SystemExit(f"Not found as {pos}s since {START}: {sorted(missing)}")
 
-    data = training_frame(g, tg)
+    feats = features_for(pos)
+    data = training_frame(g, tg, pos)
     test_mask = (pl.col("season") == args.season) & (pl.col("week") < args.from_week)
     train, test = data.filter(pl.col("season") < args.season), data.filter(test_mask)
 
     # 1) Validate: train on past seasons, score the current season it hasn't seen
-    m_val = Model(train)
+    m_val = Model(train, feats)
     pt = m_val.predict(test)
     y = test["ppr"].to_numpy()
-    base = fill_features(test, m_val.medians)["f_ppr"].to_numpy()
+    base = fill_features(test, m_val.medians, feats)["f_ppr"].to_numpy()
     mae, mae_b = np.abs(y - pt).mean(), np.abs(y - base).mean()
     r2 = 1 - ((y - pt) ** 2).sum() / ((y - y.mean()) ** 2).sum()
 
     # 2) Final model: refit on everything through the last completed week
-    model = Model(data.filter((pl.col("season") < args.season) | test_mask))
+    model = Model(data.filter((pl.col("season") < args.season) | test_mask), feats)
     proj = project(g, tg, model, names["player_id"].to_list(), args.season, args.from_week)
 
     # Current-season profile in plain units

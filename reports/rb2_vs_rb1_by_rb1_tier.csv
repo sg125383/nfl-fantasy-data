@@ -1,0 +1,4 @@
+tier,games,rb1_expected_rate,rb2_actual_rate,rb1_expected_ppg,rb2_actual_ppg,rb2_share_of_rb1
+Elite RB1 (18+ ppg),63,0.747,0.365,21.3,12.6,0.49
+Solid RB1 (13-18 ppg),185,0.451,0.373,15.1,12.8,0.83
+Weak RB1 (<13 ppg),260,0.178,0.269,9.4,10.8,1.51

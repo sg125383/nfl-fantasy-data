@@ -75,7 +75,8 @@ def rb_games() -> pl.DataFrame:
     )
 
 
-def assign_roles(g: pl.DataFrame) -> pl.DataFrame:
+def assign_roles(g: pl.DataFrame, keep_lead: bool = False) -> pl.DataFrame:
+    """Label each RB game with its team's entering lead back; drops the lead's own rows unless keep_lead."""
     # number each team's games within a season
     tg = (g.select("team", "season", "week", "game_id").unique()
           .sort("team", "season", "week")
@@ -87,10 +88,10 @@ def assign_roles(g: pl.DataFrame) -> pl.DataFrame:
              .join(g.select("team", pl.col("game_id").alias("prior_game"), "player_id", "player", "carries"),
                    on=["team", "prior_game"])
              .group_by("team", "game_id", "player_id", "player").agg(prior_carries=pl.col("carries").sum()))
-    lead_prior = (prior.sort("prior_carries", descending=True)
-                  .group_by("team", "game_id").agg(lead_id=pl.col("player_id").first(), lead_rb=pl.col("player").first()))
+    lead_prior = (prior.sort(["prior_carries", "player_id"], descending=[True, False])
+                  .group_by("team", "game_id", maintain_order=True).agg(lead_id=pl.col("player_id").first(), lead_rb=pl.col("player").first()))
     # week-1 style fallback: in-game carry leader
-    lead_game = (g.sort("carries", descending=True).group_by("team", "game_id")
+    lead_game = (g.sort(["carries", "player_id"], descending=[True, False]).group_by("team", "game_id", maintain_order=True)
                  .agg(g_lead_id=pl.col("player_id").first(), g_lead_rb=pl.col("player").first()))
     leads = (tg.join(lead_prior, on=["team", "game_id"], how="left")
              .join(lead_game, on=["team", "game_id"], how="left")
@@ -106,10 +107,12 @@ def assign_roles(g: pl.DataFrame) -> pl.DataFrame:
     d = (g.join(leads, on=["team", "game_id"], how="left")
          .join(prior.select("team", "game_id", "player_id", "prior_carries"), on=["team", "game_id", "player_id"], how="left")
          .join(max_car, on=["team", "game_id"], how="left")
-         .with_columns(pl.col("prior_carries").fill_null(0))
-         .filter(pl.col("player_id") != pl.col("lead_id")))
+         .with_columns(pl.col("prior_carries").fill_null(0), is_lead=pl.col("player_id") == pl.col("lead_id")))
+    if not keep_lead:
+        d = d.filter(~pl.col("is_lead"))
     return d.with_columns(
-        backup_rank=(pl.col("prior_carries").rank("ordinal", descending=True).over("team", "game_id") + 1),
+        backup_rank=pl.when(pl.col("is_lead")).then(1).otherwise(
+            pl.col("prior_carries").rank("ordinal", descending=True).over("team", "game_id", "is_lead") + 1),
         took_over=(pl.col("carries") == pl.col("team_rb_max_carries")) & (pl.col("carries") > 0),
     )
 

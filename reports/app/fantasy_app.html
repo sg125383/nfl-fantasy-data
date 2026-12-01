@@ -123,6 +123,12 @@ h3{font-size:17px;margin:0 0 8px}
 .ibar b{text-align:right;font-variant-numeric:tabular-nums}
 tr.avail .ibar span i{background:var(--green)}
 tr.off .ibar span i{background:var(--grey)}
+.ex td{vertical-align:middle}
+.ex .rng{display:block;font-size:12px;color:var(--grey)}
+.big{color:var(--red);font-weight:800}
+.grade{display:inline-block;min-width:2.2em;text-align:center;font-weight:800;font-size:13px;padding:1px 6px;border:1.5px solid currentColor}
+.grade.a{color:var(--start)}.grade.b{color:var(--ink)}.grade.c,.grade.d,.grade.f{color:var(--red)}
+.chg{font-size:12px;font-weight:800;color:var(--start);margin-left:6px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:32px 48px}
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 40px;border-top:2px solid var(--ink);padding-top:18px}
 .notes h3{margin:0 0 4px;font-size:16px}
@@ -175,6 +181,7 @@ input[type=number]{max-width:6em}
     <a href="#lineup" data-tab="lineup">Lineup</a>
     <a href="#waivers" data-tab="waivers">Waiver targets<span class="n" id="wvcount">0</span></a>
     <a href="#backups" data-tab="backups">Trusted backups<span class="n g" id="bkcount">0</span></a>
+    <a href="#experts" data-tab="experts">Experts</a>
     <a href="#setup" data-tab="setup">League setup</a>
   </nav>
   <div class="lbar">
@@ -239,6 +246,26 @@ input[type=number]{max-width:6em}
   <p class="sub">The trust index is how many carries a team's RB2 would get if his RB1 sat, scaled so 100 equals a typical RB1 workload. It comes from his share of the team's backup carries, his workload compared with the RB1's, and how often the team runs. <b style="color:var(--green)">Green rows are likely available in your league.</b></p>
   <div class="scroll"><table class="tbl bk" id="bktable"></table></div>
   <div class="key"><span><i class="k-green"></i>Likely on waivers in your league</span><span>Mark a player Taken if he's rostered in your league; he'll drop off the waiver lists.</span></div>
+</div></section>
+</div>
+
+<div id="v-experts" hidden>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="exh2">Your players</h2>
+  <p class="sub" id="exsub"></p>
+  <div class="scroll"><table class="tbl ex" id="extable"></table></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2>Model + experts lineup</h2>
+    <p class="sub">Your lineup re-optimized on the average of our projection and the experts'. In testing on 2026 weeks 1–12, this 50/50 blend ordered players better than either source alone.</p>
+    <div class="weeks" id="blend"></div>
+  </div>
+  <div>
+    <h2>Biggest disagreements this week</h2>
+    <p class="sub">Fantasy-relevant RBs, WRs and TEs where our model and the experts' projection differ most, in full-PPR points.</p>
+    <div class="scroll"><table class="tbl" id="dis"></table></div>
+  </div>
 </div></section>
 </div>
 
@@ -563,6 +590,40 @@ function renderResults(){
   $('results').innerHTML=q.length<2?'':hits.map(p=>`<li><span><b>${esc(p.n)}</b><small>${p.p} · ${esc(p.t)} · ${f1(ppg(p))} proj/g</small></span><button class="btn sm dark" data-add="${esc(p.id)}">Add</button></li>`).join('')||'<li class="empty">No RB, WR or TE by that name has played recently.</li>';
 }
 
+// ---------------------------------------------------------------- experts tab
+// p.ex = [pos_rank, ecr, best, worst, expert PPR projection, start/sit grade, tag]
+const exProj=p=>p.ex&&p.ex[4]!=null?Math.max(0,p.ex[4]-K()*p.r):null;
+function renderExperts(rows,L){
+  const E=D.experts||{model_higher:[],experts_higher:[]},W=D.meta.weeks,cur=L[0];
+  if(E.available===false){
+    const msg=`The experts' week ${W[0][0]} rankings aren't out yet. The latest FantasyPros snapshot (${E.date||''}) is for week ${E.snapshot_week??'?'}, which has already been played, so it isn't shown. This tab fills in on the next refresh (Wednesday evening or Saturday morning).`;
+    $('extable').innerHTML=`<tbody><tr><td class="empty">${esc(msg)}</td></tr></tbody>`;$('blend').innerHTML='';$('dis').innerHTML='';
+    $('exh2').textContent=`Your players, week ${W[0][0]}`;$('exsub').textContent='';
+    return`<b>The experts' week ${W[0][0]} rankings aren't out yet.</b> The latest snapshot is last week's, so it isn't shown. This tab updates on the next refresh.`;
+  }
+  const xs=rows.map(p=>({p,c:cell(p,0),e:p.ex,xp:exProj(p)})).sort((a,b)=>POS.indexOf(a.p.p)-POS.indexOf(b.p.p)||((a.e?a.e[1]:999)-(b.e?b.e[1]:999)));
+  $('extable').innerHTML=`<thead><tr><th>Player</th><th>Experts' rank</th><th class="num">Experts' proj</th><th class="num">Our proj</th><th class="num">Ours − theirs</th><th>Grade</th><th>Our lineup</th></tr></thead><tbody>${xs.map(x=>{
+      const ours=x.c&&x.c.kind==='game'?x.c.pts:null,gap=x.xp!=null&&ours!=null?ours-x.xp:null,slot=cur&&cur.slot.get(x.p.id),g=x.e&&x.e[5];
+      return`<tr><td><b>${esc(x.p.n)}</b> <small style="color:var(--grey)">${esc(x.p.p)} · ${esc(x.p.t)}</small></td>
+        <td>${x.e?`<b>${esc(x.e[0])}</b><span class="rng">experts ranged ${x.e[2]}–${x.e[3]}</span>`:'<span style="color:var(--grey)">not ranked</span>'}</td>
+        <td class="num">${x.xp!=null?f1(x.xp):'–'}</td><td class="num">${ours!=null?f1(ours):(x.c?'OUT':'BYE')}</td>
+        <td class="num ${gap!=null&&Math.abs(gap)>=3?'big':''}">${gap!=null?(gap>0?'+':'')+f1(gap):'–'}</td>
+        <td>${g?`<span class="grade ${g[0].toLowerCase()}">${esc(g)}</span> ${x.e[6]?esc(x.e[6]):''}`:'–'}</td>
+        <td>${slot?`<b>Start (${slot})</b>`:(ours!=null?'Bench':'–')}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">Add players in League setup.</td></tr>'}</tbody>`;
+  const pool=xs.filter(x=>x.c&&x.c.kind==='game').map(x=>({id:x.p.id,pos:x.p.p,r:x.p,pts:x.xp!=null?(x.c.pts+x.xp)/2:x.c.pts}));
+  const B=best(pool),dropped=cur?cur.lu.filter(([,x])=>!B.slot.has(x.id)).map(([,x])=>x.r.n):[];
+  $('blend').innerHTML=rows.length?`<div class="wkcard"><h3>Week ${W[0][0]}<span>${esc(W[0][1])}</span></h3><ol>${B.lu.map(([s,x])=>`<li><span class="r">${s}</span><span>${esc(x.r.n)}${cur.slot.has(x.id)?'':'<span class="chg">new</span>'}</span><span class="v">${f1(x.pts)}</span></li>`).join('')}<li class="tot"><span></span><span>Blended total</span><span class="v">${f1(B.total)}</span></li></ol>
+    <p class="bench">${dropped.length?`Changes from the model-only lineup: ${esc(list(dropped))} out.`:'Same lineup as the model alone.'}</p></div>`:'';
+  const dr=(arr,lbl)=>arr.length?`<tr><td colspan="5" style="padding-top:14px;font-size:13px;font-weight:700;color:var(--grey)">${lbl}</td></tr>${arr.map(x=>`<tr><td><b>${esc(x.player)}</b> <small style="color:var(--grey)">${esc(x.pos)} · ${esc(x.team)} ${x.home?'vs':'@'} ${esc(x.opp)}</small></td><td>${esc(x.rank||'')}</td><td class="num">${f1(x.ours)}</td><td class="num">${f1(x.theirs)}</td><td class="num big">${x.gap>0?'+':''}${f1(x.gap)}</td></tr>`).join('')}`:'';
+  $('dis').innerHTML=`<thead><tr><th>Player</th><th>Experts' rank</th><th class="num">Ours</th><th class="num">Experts</th><th class="num">Gap</th></tr></thead><tbody>${dr(E.model_higher.slice(0,6),'Our model is higher')}${dr(E.experts_higher.slice(0,6),'The experts are higher')}</tbody>`;
+  $('exh2').textContent=`Your players, week ${W[0][0]}`;
+  $('exsub').textContent=`FantasyPros expert consensus, updated ${E.date||''}: each player's average rank among the experts, the range of their ranks, and their consensus projection (converted to your scoring), next to ours. Gaps of 3 or more points are in red.`;
+  if(!rows.length)return'<b>Add your players in League setup to compare with the experts.</b>';
+  const starters=cur.lu.map(([,x])=>x.id),agree=starters.filter(id=>B.slot.has(id)).length;
+  const big=xs.map(x=>({x,g:x.xp!=null&&x.c&&x.c.kind==='game'?x.c.pts-x.xp:0})).sort((a,b)=>Math.abs(b.g)-Math.abs(a.g))[0];
+  return`<b>The experts and our model agree on ${agree} of your ${starters.length} starters for week ${W[0][0]}.</b>${big&&Math.abs(big.g)>=1?` Biggest gap on your roster: ${esc(big.x.p.n)}, ${big.g>0?'our model is':'the experts are'} ${f1(Math.abs(big.g))} points higher.`:''}`;
+}
+
 // ---------------------------------------------------------------- render + events
 function render(){
   const rows=rosterPlayers(),W=D.meta.weeks;
@@ -571,6 +632,7 @@ function render(){
   renderLineup(rows,L);
   const wv=renderWaivers(rows,L,av);
   renderWaiverBox(wv);
+  const exTxt=renderExperts(rows,L);
   const bk=renderBackups(av);
   renderSetup(av);
   renderLeagueBar();
@@ -583,9 +645,10 @@ function render(){
     lineup:rows.length?`<b>Week ${W[0][0]}: start ${esc(list(start))}.</b>${core.length?` From week ${W[0][0]+1} your core is ${esc(list(core))}.`:''}`:'<b>Add your players in League setup to see your lineup.</b>',
     waivers:wv.hits?`<b>${wv.hits} waiver pickup${wv.hits>1?'s':''} would crack your week ${W[0][0]} lineup.</b> They're marked in black below, with the starter each one replaces.`:`<b>No available player is projected to beat one of your starters in week ${W[0][0]}.</b>${close?` The closest is ${esc(close.x.c.n)}, ${f1(-close.x.gap)} points short.`:''} Watch the breakout list, since rising usage is how that changes.`,
     backups:`<b>${bk.avail.length} of ${bk.act.length} trusted backups are likely available in your league</b>, highlighted in green.${bk.avail.length?` Best available: ${esc(list(bk.avail.slice(0,3).map(b=>`${b.n} (${b.t}, ${b.idx.toFixed(0)})`)))}.`:''}${bk.hc.length?` Handcuffs to your starters: ${esc(list(bk.hc.map(b=>`${b.n} behind ${short(b.rb1)}`)))}.`:''}`,
+    experts:exTxt,
     setup:`<b>${cfg.teams} teams, ${cfg.scoring==='PPR'?'full PPR':cfg.scoring==='Half'?'half PPR':'standard scoring'}, ${slotEntries().map(([p,n])=>`${n} ${p}`).join(', ')}${cfg.slots.FLEX?` + ${cfg.slots.FLEX} FLEX`:''}.</b> Your roster has ${rows.length} player${rows.length===1?'':'s'}.`,
   }[tab];
-  $('title').textContent={lineup:`Lineup, ${range}`,waivers:`Waiver targets, ${range}`,backups:`Trusted backup RBs`,setup:`League setup`}[tab];
+  $('title').textContent={lineup:`Lineup, ${range}`,waivers:`Waiver targets, ${range}`,backups:`Trusted backup RBs`,experts:`What the experts say, week ${W[0][0]}`,setup:`League setup`}[tab];
   $('lede').innerHTML=lede;
   $('example').hidden=!(cfg.example&&tab!=='setup');
   setSaveNote();
@@ -625,8 +688,8 @@ $('search').addEventListener('input',renderResults);
 $('lsel').addEventListener('change',e=>switchTo(e.target.value));
 $('search').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=document.querySelector('#results [data-add]');if(b)b.click()}});
 function route(){
-  tab={'#waivers':'waivers','#backups':'backups','#setup':'setup'}[location.hash]||'lineup';
-  ['lineup','waivers','backups','setup'].forEach(t=>$('v-'+t).hidden=tab!==t);
+  tab={'#waivers':'waivers','#backups':'backups','#experts':'experts','#setup':'setup'}[location.hash]||'lineup';
+  ['lineup','waivers','backups','experts','setup'].forEach(t=>$('v-'+t).hidden=tab!==t);
   document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.tab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(D)render();
 }

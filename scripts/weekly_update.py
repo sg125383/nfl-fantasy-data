@@ -220,7 +220,7 @@ def main() -> None:
             fill, fill_text = fill_for(pid, pos)
             team = proj.filter(pl.col("player_id") == pid)["team"][0]
             note = {"ir": "Injured reserve", "out": text, "q": text}.get(effect) if effect else None
-            players.append({"player": name, "pos": pos, "team": team, "note": note, "status_text": text,
+            players.append({"id": pid, "player": name, "pos": pos, "team": team, "note": note, "status_text": text,
                             "fill_in": fill_text, "weeks": cells(pid, effect, fill)})
 
     waivers = []
@@ -241,6 +241,44 @@ def main() -> None:
     rk = pl.read_parquet(RAW / "ff_rankings_week.parquet")
     ros = dict(rk.select(pl.col("fantasypros_id").cast(pl.Utf8), "player_owned_avg").join(ids_fp, on="fantasypros_id")
                .unique("player_id").select("player_id", "player_owned_avg").rows())
+
+    # ---- expert consensus (FantasyPros weekly PPR rankings + projected points) for the upcoming week.
+    # The snapshot can lag (e.g. early in the week it still holds last week's rankings), so check which
+    # week its game kickoffs belong to and only use it if that's the upcoming week.
+    ko = rk.filter(pl.col("pos").is_in(["RB", "WR", "TE"]))["player_game_kickoff_ts"].drop_nulls()
+    snap_week = None
+    if len(ko):
+        kday = dt.datetime.fromtimestamp(float(ko.median()), dt.timezone.utc).date()
+        for w_, lo_, hi_ in sch.group_by("week").agg(lo=pl.col("gameday").min(), hi=pl.col("gameday").max()).rows():
+            if dt.date.fromisoformat(lo_) <= kday <= dt.date.fromisoformat(hi_) + dt.timedelta(days=1):
+                snap_week = int(w_)
+    experts_ok = snap_week == week
+    if not experts_ok:
+        print(f"Expert rankings are for week {snap_week}, not week {week}; Experts tab will wait for the next refresh")
+    exr = (rk.filter(pl.col("pos").is_in(["RB", "WR", "TE"]), pl.lit(experts_ok))
+           .select(pl.col("fantasypros_id").cast(pl.Utf8), "pos_rank", "ecr", "best", "worst", "start_sit_grade",
+                   "r2p_pts", "tag").join(ids_fp, on="fantasypros_id").unique("player_id"))
+    ex_map = {r["player_id"]: {"rank": r["pos_rank"], "ecr": round(r["ecr"], 1), "best": r["best"], "worst": r["worst"],
+                               "proj": r["r2p_pts"], "grade": r["start_sit_grade"], "tag": r["tag"]}
+              for r in exr.rows(named=True)}
+    for p in players:
+        p["ex"] = ex_map.get(p["id"])
+    cur = (proj.filter(pl.col("week") == week, pl.col("opp") != "BYE")
+           .select("player_id", "player", "team", "opp", "home", "pos", "proj").unique("player_id"))
+    dis = []
+    for r in cur.rows(named=True):
+        e = ex_map.get(r["player_id"])
+        if not e or e["proj"] is None or status_of(r["player_id"])[0] in ("out", "ir"):
+            continue
+        rank_n = int("".join(ch for ch in (e["rank"] or "") if ch.isdigit()) or 999)
+        if rank_n > (24 if r["pos"] == "TE" else 48) and r["proj"] < 10:
+            continue  # only fantasy-relevant players
+        dis.append({"player": r["player"], "pos": r["pos"], "team": r["team"], "opp": r["opp"], "home": int(r["home"]),
+                    "rank": e["rank"], "ours": round(float(r["proj"]), 1), "theirs": e["proj"],
+                    "gap": round(float(r["proj"]) - e["proj"], 1)})
+    dis.sort(key=lambda x: x["gap"])
+    experts = {"available": experts_ok, "snapshot_week": snap_week, "date": rk["scrape_date"][0], "week": week,
+               "model_higher": dis[::-1][:8], "experts_higher": dis[:8]}
     backups = []
     for r in (bt.filter(pl.col("backup_rank") == 2, pl.col("bts_index") > cfg["backup_trust_min_index"])
               .sort("bts_index", descending=True).rows(named=True)):
@@ -262,7 +300,7 @@ def main() -> None:
                  "flex": cfg["slots"].get("FLEX", 0), "flex_positions": cfg["flex_positions"], "scoring": cfg["scoring"],
                  "waiver_max": cfg["waiver_max_rostered_pct"], "bk_min": cfg["backup_trust_min_index"],
                  "mae": {k: round(v, 2) for k, v in mae.items() if v == v}},
-        "weeks": week_rows, "players": players, "waivers": waivers, "backups": backups,
+        "weeks": week_rows, "players": players, "waivers": waivers, "backups": backups, "experts": experts,
     }
     blob = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     html = TEMPLATE.read_text(encoding="utf-8")
@@ -293,7 +331,9 @@ def main() -> None:
                             "o": None if ros.get(pid) is None else round(ros[pid], 1),
                             "r": round(r["rec_pg"] or 0, 2), "x3": round(r["xfp_last3"] or 0, 1),
                             "xr": r["xfp_rise"], "s": text, "f": fill_text, "ir": effect == "ir",
-                            "w": [compact(c) for c in w]})
+                            "w": [compact(c) for c in w],
+                            "ex": (lambda e: [e["rank"], e["ecr"], e["best"], e["worst"], e["proj"], e["grade"], e["tag"]]
+                                   if e else None)(ex_map.get(pid))})
     app_backups = []
     for r in (bt.filter(pl.col("bts_index") >= 50, pl.col("games_with_rb1") >= 2)
               .sort("bts_index", descending=True).rows(named=True)):
@@ -307,7 +347,8 @@ def main() -> None:
                             "o": None if ros.get(r["player_id"]) is None else round(ros[r["player_id"]], 1),
                             "active": active,
                             "status": "Active" if active else ("Injured reserve" if st == "RES" else (text or f"Not active ({st})"))})
-    app = {"meta": {**data["meta"], "weeks": week_rows}, "players": app_players, "backups": app_backups}
+    app = {"meta": {**data["meta"], "weeks": week_rows}, "players": app_players, "backups": app_backups,
+           "experts": experts}
     (REPORTS / "app").mkdir(exist_ok=True)
     (REPORTS / "app" / "players.json").write_text(json.dumps(app, separators=(",", ":")), encoding="utf-8")
     print(f"wrote reports/app/players.json ({len(app_players)} players, {len(app_backups)} backups)")

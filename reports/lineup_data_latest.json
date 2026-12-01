@@ -2,7 +2,7 @@
  "meta": {
   "season": 2026,
   "week": 13,
-  "updated": "Tue Dec 1, 4:30pm CT",
+  "updated": "Tue Dec 1, 4:46pm CT",
   "injury_week": 12,
   "stats_through": 12,
   "roster_pct_date": "2026-12-01",
@@ -59,6 +59,7 @@
  ],
  "players": [
   {
+   "id": "00-0038597",
    "player": "Chase Brown",
    "pos": "RB",
    "team": "CIN",
@@ -126,9 +127,11 @@
      "played": false,
      "actual": null
     }
-   ]
+   ],
+   "ex": null
   },
   {
+   "id": "00-0041013",
    "player": "Emmett Johnson",
    "pos": "RB",
    "team": "KC",
@@ -196,9 +199,11 @@
      "played": false,
      "actual": null
     }
-   ]
+   ],
+   "ex": null
   },
   {
+   "id": "00-0040122",
    "player": "Ashton Jeanty",
    "pos": "RB",
    "team": "LV",
@@ -257,9 +262,11 @@
      "played": false,
      "actual": null
     }
-   ]
+   ],
+   "ex": null
   },
   {
+   "id": "00-0040198",
    "player": "Ollie Gordon II",
    "pos": "RB",
    "team": "MIA",
@@ -327,9 +334,11 @@
      "played": false,
      "actual": null
     }
-   ]
+   ],
+   "ex": null
   },
   {
+   "id": "00-0035700",
    "player": "Josh Jacobs",
    "pos": "RB",
    "team": "GB",
@@ -397,9 +406,11 @@
      "played": false,
      "actual": null
     }
-   ]
+   ],
+   "ex": null
   },
   {
+   "id": "00-0041512",
    "player": "Jadarian Price",
    "pos": "RB",
    "team": "SEA",
@@ -467,9 +478,11 @@
      "played": false,
      "actual": null
     }
-   ]
+   ],
+   "ex": null
   },
   {
+   "id": "00-0040667",
    "player": "Matthew Golden",
    "pos": "WR",
    "team": "GB",
@@ -537,9 +550,11 @@
      "played": false,
      "actual": null
     }
-   ]
+   ],
+   "ex": null
   },
   {
+   "id": "00-0039067",
    "player": "Rashee Rice",
    "pos": "WR",
    "team": "KC",
@@ -607,9 +622,11 @@
      "played": false,
      "actual": null
     }
-   ]
+   ],
+   "ex": null
   },
   {
+   "id": "00-0039064",
    "player": "Zay Flowers",
    "pos": "WR",
    "team": "BAL",
@@ -668,9 +685,11 @@
      "played": false,
      "actual": null
     }
-   ]
+   ],
+   "ex": null
   },
   {
+   "id": "00-0040128",
    "player": "Tyler Warren",
    "pos": "TE",
    "team": "IND",
@@ -729,9 +748,11 @@
      "played": false,
      "actual": null
     }
-   ]
+   ],
+   "ex": null
   },
   {
+   "id": "00-0035229",
    "player": "T.J. Hockenson",
    "pos": "TE",
    "team": "MIN",
@@ -799,7 +820,8 @@
      "played": false,
      "actual": null
     }
-   ]
+   ],
+   "ex": null
   }
  ],
  "waivers": [
@@ -3963,5 +3985,13 @@
    "active": true,
    "status": "Active"
   }
- ]
+ ],
+ "experts": {
+  "available": false,
+  "snapshot_week": 12,
+  "date": "2026-12-01",
+  "week": 13,
+  "model_higher": [],
+  "experts_higher": []
+ }
 }

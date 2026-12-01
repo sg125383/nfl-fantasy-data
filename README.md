@@ -66,3 +66,16 @@ print(s.filter(pl.col("games") >= 8, pl.col("next_games") >= 8)
         .group_by("position")
         .agg(pl.corr("ppg_ppr", "next_ppg_ppr").alias("r")))
 ```
+
+## RB start/sit model
+
+```powershell
+python scripts/download_data.py --start 2026 --end 2026   # refresh this season (keeps older seasons)
+python scripts/download_data.py --start 2018 --only pbp   # play-by-play, used for explosive plays
+python scripts/rb_start_model.py --players "Chuba Hubbard" "Kenneth Walker III" --from-week 14
+```
+
+`scripts/rb_start_model.py` uses a regression to project each running back's PPR points for every remaining week.
+It uses recent form, carry, target and snap share, yards per carry, yards per catch, yards after contact, yards per game, expected TDs and explosive plays. An explosive play is a single play worth more than 3 PPR points.
+It also uses the opponent's defense against RBs, team scoring, home or away, and the player's history against that opponent.
+Results are saved to `reports/`. The script's docstring describes how well the model performed on games it hadn't seen.

@@ -80,6 +80,14 @@ def fetch(name: str, loader, kwargs: dict, first: int | None, seasons: list[int]
                 print(f"  FAIL {name}: no seasons loaded")
                 return
             df = pl.concat(frames, how="diagonal_relaxed")
+            # Incremental update: keep seasons already on disk that weren't re-downloaded,
+            # so `--start 2026` refreshes 2026 without discarding 2012-2025.
+            if out.exists() and "season" in df.columns:
+                old = pl.read_parquet(out)
+                if "season" in old.columns:
+                    loaded = df.get_column("season").cast(pl.Int64).unique().to_list()
+                    old = old.filter(~pl.col("season").cast(pl.Int64).is_in(loaded))
+                    df = pl.concat([old, df], how="diagonal_relaxed")
         df.write_parquet(out)
         print(f"  ok   {name:<26} {df.height:>9,} rows  {out.stat().st_size / 1e6:6.1f} MB")
     except Exception as e:  # noqa: BLE001

@@ -51,6 +51,8 @@ DATASETS: dict[str, tuple] = {
     # Season-less reference tables
     "players": (nfl.load_players, {}, None),
     "ff_playerids": (nfl.load_ff_playerids, {}, None),  # maps ESPN/Yahoo/Sleeper/etc IDs
+    # FantasyPros current-week rankings, incl. ESPN/Yahoo roster % (player_owned_avg)
+    "ff_rankings_week": (nfl.load_ff_rankings, {"type": "week"}, None),
     "draft_picks": (nfl.load_draft_picks, {}, None),
     "combine": (nfl.load_combine, {}, None),
     "teams": (nfl.load_teams, {}, None),

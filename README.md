@@ -79,6 +79,8 @@ python scripts/optimize_lineup.py --roster "Chase Brown" "Zay Flowers" "Tyler Wa
 
 `scripts/start_sit_model.py` uses a regression, fitted separately for RBs, WRs and TEs, to project each player's PPR points for every remaining week.
 `scripts/optimize_lineup.py` then picks the highest-projected lineup each week for your roster's slots.
+`scripts/waiver_targets.py` projects every RB, WR and TE rostered in under 50% of ESPN and Yahoo leagues (from FantasyPros) and reports, week by week, which ones would make your lineup and which have rising usage.
+Refresh roster percentages first with `python scripts/download_data.py --only ff_rankings_week ff_playerids`.
 It uses recent form, carry, target and snap share, yards per carry, yards per catch, yards after contact, yards per game, expected TDs and explosive plays. An explosive play is a single play worth more than 3 PPR points.
 It also uses the opponent's defense against RBs, team scoring, home or away, and the player's history against that opponent.
 Results are saved to `reports/`. The script's docstring describes how well the model performed on games it hadn't seen.

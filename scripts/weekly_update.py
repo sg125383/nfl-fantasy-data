@@ -44,7 +44,7 @@ def run(script: str, *args: str) -> None:
 def refresh(season: int) -> None:
     s = str(season)
     run("download_data.py", "--start", s, "--end", s, "--only", *SEASON_DATA)
-    pbp_start = s if (RAW / "pbp.parquet").exists() else "2018"
+    pbp_start = s if (RAW / "pbp.parquet").exists() else str(m.START)  # history back to 2007
     run("download_data.py", "--start", pbp_start, "--end", s, "--only", "pbp")
     run("download_data.py", "--only", "players", "ff_playerids", "ff_rankings_week")
 

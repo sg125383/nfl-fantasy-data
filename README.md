@@ -33,6 +33,8 @@ During the season, run both scripts weekly to pick up new games.
 
 | `backup_trust` | backup RB × team × season | The **Backup Trust Score**: expected carries (`bts_carries`), an index where 100 = a typical RB1 workload (`bts_index`), and expected PPR (`bts_ppr`) if the RB1 sits. Also includes the inputs: `trust_ratio`, `gl_trust_ratio`, `backup_carry_share`, and the team's rushing volume and efficiency indexes. Built by `scripts/backup_trust.py`. |
 
+| `rb_predictions_2010_2026` | RB × game | The production RB model's out-of-sample prediction for every RB game since 2010, where each season was predicted only from earlier seasons. Includes actual points, predicted points and residual. Built by `scripts/rb_history_predictions.py`. |
+
 Each table is provided as both `.parquet` and `.csv`. The CSV opens in Excel.
 
 ### `data/raw/`: the nflverse source tables

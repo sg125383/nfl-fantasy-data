@@ -2,7 +2,7 @@
  "meta": {
   "season": 2026,
   "week": 13,
-  "updated": "Tue Dec 1, 4:26pm CT",
+  "updated": "Tue Dec 1, 4:30pm CT",
   "injury_week": 12,
   "stats_through": 12,
   "roster_pct_date": "2026-12-01",
@@ -26,9 +26,9 @@
   "waiver_max": 50,
   "bk_min": 90,
   "mae": {
-   "RB": 4.49,
+   "RB": 4.48,
    "WR": 4.38,
-   "TE": 3.75
+   "TE": 3.76
   }
  },
  "weeks": [
@@ -71,7 +71,7 @@
      "opp": "CLE",
      "home": 0,
      "date": "2026-12-06",
-     "pts": 13.1,
+     "pts": 12.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -81,7 +81,7 @@
      "opp": "KC",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 13.3,
+     "pts": 13.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -91,7 +91,7 @@
      "opp": "CAR",
      "home": 0,
      "date": "2026-12-20",
-     "pts": 13.2,
+     "pts": 13.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -101,7 +101,7 @@
      "opp": "IND",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 12.4,
+     "pts": 12.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -111,7 +111,7 @@
      "opp": "BAL",
      "home": 1,
      "date": "2026-12-31",
-     "pts": 12.5,
+     "pts": 12.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -121,7 +121,7 @@
      "opp": "CLE",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 12.7,
+     "pts": 12.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -141,7 +141,7 @@
      "opp": "LA",
      "home": 0,
      "date": "2026-12-03",
-     "pts": 17.5,
+     "pts": 17.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -151,7 +151,7 @@
      "opp": "CIN",
      "home": 0,
      "date": "2026-12-13",
-     "pts": 18.1,
+     "pts": 18.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -161,7 +161,7 @@
      "opp": "NE",
      "home": 1,
      "date": "2026-12-21",
-     "pts": 17.8,
+     "pts": 18.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -171,7 +171,7 @@
      "opp": "SF",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 17.6,
+     "pts": 17.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -181,7 +181,7 @@
      "opp": "LAC",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 17.9,
+     "pts": 18.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -191,7 +191,7 @@
      "opp": "LV",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 17.9,
+     "pts": 18.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -212,7 +212,7 @@
      "opp": "LAC",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 15.9,
+     "pts": 15.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -232,7 +232,7 @@
      "opp": "TEN",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 15.4,
+     "pts": 15.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -242,7 +242,7 @@
      "opp": "ARI",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 15.7,
+     "pts": 15.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -282,7 +282,7 @@
      "opp": "CHI",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 12.7,
+     "pts": 12.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -292,7 +292,7 @@
      "opp": "GB",
      "home": 0,
      "date": "2026-12-20",
-     "pts": 14.4,
+     "pts": 14.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -322,7 +322,7 @@
      "opp": "NE",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 14.1,
+     "pts": 14.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -342,7 +342,7 @@
      "opp": "NO",
      "home": 0,
      "date": "2026-12-06",
-     "pts": 9.5,
+     "pts": 9.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -352,7 +352,7 @@
      "opp": "BUF",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 8.9,
+     "pts": 8.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -362,7 +362,7 @@
      "opp": "MIA",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 9.0,
+     "pts": 8.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -372,7 +372,7 @@
      "opp": "CHI",
      "home": 0,
      "date": "2026-12-25",
-     "pts": 9.0,
+     "pts": 8.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -382,7 +382,7 @@
      "opp": "HOU",
      "home": 1,
      "date": "2027-01-04",
-     "pts": 8.7,
+     "pts": 8.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -392,7 +392,7 @@
      "opp": "DET",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 8.9,
+     "pts": 8.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -412,7 +412,7 @@
      "opp": "DAL",
      "home": 1,
      "date": "2026-12-07",
-     "pts": 8.5,
+     "pts": 8.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -422,7 +422,7 @@
      "opp": "NYG",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 7.2,
+     "pts": 7.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -462,7 +462,7 @@
      "opp": "LA",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 7.0,
+     "pts": 7.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -482,7 +482,7 @@
      "opp": "NO",
      "home": 0,
      "date": "2026-12-06",
-     "pts": 13.6,
+     "pts": 13.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -492,7 +492,7 @@
      "opp": "BUF",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 13.6,
+     "pts": 13.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -502,7 +502,7 @@
      "opp": "MIA",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 13.8,
+     "pts": 14.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -512,7 +512,7 @@
      "opp": "CHI",
      "home": 0,
      "date": "2026-12-25",
-     "pts": 13.7,
+     "pts": 13.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -522,7 +522,7 @@
      "opp": "HOU",
      "home": 1,
      "date": "2027-01-04",
-     "pts": 13.7,
+     "pts": 13.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -532,7 +532,7 @@
      "opp": "DET",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 14.0,
+     "pts": 14.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -562,7 +562,7 @@
      "opp": "CIN",
      "home": 0,
      "date": "2026-12-13",
-     "pts": 11.6,
+     "pts": 11.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -572,7 +572,7 @@
      "opp": "NE",
      "home": 1,
      "date": "2026-12-21",
-     "pts": 11.9,
+     "pts": 12.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -582,7 +582,7 @@
      "opp": "SF",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 11.9,
+     "pts": 12.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -602,7 +602,7 @@
      "opp": "LV",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 12.1,
+     "pts": 12.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -684,7 +684,7 @@
      "opp": "PHI",
      "home": 0,
      "date": "2026-12-13",
-     "pts": 10.5,
+     "pts": 10.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -694,7 +694,7 @@
      "opp": "TEN",
      "home": 0,
      "date": "2026-12-20",
-     "pts": 11.0,
+     "pts": 11.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -704,7 +704,7 @@
      "opp": "CIN",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 10.8,
+     "pts": 10.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -714,7 +714,7 @@
      "opp": "CLE",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 10.6,
+     "pts": 10.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -744,7 +744,7 @@
      "opp": "CAR",
      "home": 1,
      "date": "2026-12-06",
-     "pts": 10.1,
+     "pts": 10.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -754,7 +754,7 @@
      "opp": "NE",
      "home": 0,
      "date": "2026-12-10",
-     "pts": 9.6,
+     "pts": 9.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -774,7 +774,7 @@
      "opp": "WAS",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 10.3,
+     "pts": 10.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -784,7 +784,7 @@
      "opp": "NYJ",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 10.1,
+     "pts": 10.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -794,7 +794,7 @@
      "opp": "CHI",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 10.0,
+     "pts": 10.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -817,7 +817,7 @@
      "opp": "CLE",
      "home": 0,
      "date": "2026-12-06",
-     "pts": 8.7,
+     "pts": 8.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -837,7 +837,7 @@
      "opp": "CAR",
      "home": 0,
      "date": "2026-12-20",
-     "pts": 9.0,
+     "pts": 9.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -847,7 +847,7 @@
      "opp": "IND",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 8.3,
+     "pts": 8.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -889,7 +889,7 @@
      "opp": "TB",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 10.2,
+     "pts": 10.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -899,7 +899,7 @@
      "opp": "PIT",
      "home": 0,
      "date": "2026-12-20",
-     "pts": 10.7,
+     "pts": 10.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -909,7 +909,7 @@
      "opp": "CLE",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 10.6,
+     "pts": 10.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -929,7 +929,7 @@
      "opp": "PIT",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 10.7,
+     "pts": 10.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -950,7 +950,7 @@
      "opp": "GB",
      "home": 1,
      "date": "2026-12-06",
-     "pts": 6.8,
+     "pts": 6.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -960,7 +960,7 @@
      "opp": "CAR",
      "home": 0,
      "date": "2026-12-13",
-     "pts": 7.8,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -970,7 +970,7 @@
      "opp": "TB",
      "home": 0,
      "date": "2026-12-20",
-     "pts": 7.0,
+     "pts": 6.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -980,7 +980,7 @@
      "opp": "ARI",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 7.3,
+     "pts": 7.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -990,7 +990,7 @@
      "opp": "ATL",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 7.3,
+     "pts": 7.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -1000,7 +1000,7 @@
      "opp": "TB",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 7.0,
+     "pts": 6.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -1031,7 +1031,7 @@
      "opp": "IND",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 7.7,
+     "pts": 7.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -1041,7 +1041,7 @@
      "opp": "SEA",
      "home": 1,
      "date": "2026-12-19",
-     "pts": 7.8,
+     "pts": 7.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -1092,7 +1092,7 @@
      "opp": "NO",
      "home": 0,
      "date": "2026-12-06",
-     "pts": 7.5,
+     "pts": 7.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -1102,7 +1102,7 @@
      "opp": "BUF",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 6.9,
+     "pts": 6.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -1112,7 +1112,7 @@
      "opp": "MIA",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 7.0,
+     "pts": 6.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -1122,7 +1122,7 @@
      "opp": "CHI",
      "home": 0,
      "date": "2026-12-25",
-     "pts": 7.0,
+     "pts": 6.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -1132,7 +1132,7 @@
      "opp": "HOU",
      "home": 1,
      "date": "2027-01-04",
-     "pts": 6.9,
+     "pts": 6.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -1142,7 +1142,7 @@
      "opp": "DET",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 7.0,
+     "pts": 6.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -1213,7 +1213,7 @@
      "opp": "CIN",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 8.7,
+     "pts": 8.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -1244,7 +1244,7 @@
      "opp": "MIN",
      "home": 1,
      "date": "2026-12-10",
-     "pts": 9.6,
+     "pts": 9.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -1254,7 +1254,7 @@
      "opp": "KC",
      "home": 0,
      "date": "2026-12-21",
-     "pts": 9.2,
+     "pts": 9.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1274,7 +1274,7 @@
      "opp": "DEN",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 9.7,
+     "pts": 9.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -1284,7 +1284,7 @@
      "opp": "MIA",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 9.9,
+     "pts": 10.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -1315,7 +1315,7 @@
      "opp": "NYG",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 7.6,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -1325,7 +1325,7 @@
      "opp": "PHI",
      "home": 0,
      "date": "2026-12-19",
-     "pts": 7.6,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -1335,7 +1335,7 @@
      "opp": "LA",
      "home": 1,
      "date": "2026-12-25",
-     "pts": 7.5,
+     "pts": 7.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -1355,7 +1355,7 @@
      "opp": "LA",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 7.3,
+     "pts": 7.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -1376,7 +1376,7 @@
      "opp": "LAC",
      "home": 1,
      "date": "2026-12-06",
-     "pts": 9.1,
+     "pts": 9.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -1386,7 +1386,7 @@
      "opp": "BAL",
      "home": 0,
      "date": "2026-12-13",
-     "pts": 8.9,
+     "pts": 8.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -1396,7 +1396,7 @@
      "opp": "NO",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 8.8,
+     "pts": 8.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -1426,7 +1426,7 @@
      "opp": "NO",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 8.6,
+     "pts": 8.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -1447,7 +1447,7 @@
      "opp": "HOU",
      "home": 1,
      "date": "2026-12-06",
-     "pts": 7.4,
+     "pts": 7.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -1457,7 +1457,7 @@
      "opp": "JAX",
      "home": 0,
      "date": "2026-12-14",
-     "pts": 7.0,
+     "pts": 7.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -1497,7 +1497,7 @@
      "opp": "BAL",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 7.4,
+     "pts": 7.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -1528,7 +1528,7 @@
      "opp": "ATL",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 8.1,
+     "pts": 8.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -1538,7 +1538,7 @@
      "opp": "NYG",
      "home": 0,
      "date": "2026-12-20",
-     "pts": 7.6,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -1548,7 +1548,7 @@
      "opp": "BAL",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 7.8,
+     "pts": 7.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -1558,7 +1558,7 @@
      "opp": "IND",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 8.4,
+     "pts": 8.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -1609,7 +1609,7 @@
      "opp": "ATL",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 6.6,
+     "pts": 6.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -1619,7 +1619,7 @@
      "opp": "MIN",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 5.7,
+     "pts": 5.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -1629,7 +1629,7 @@
      "opp": "JAX",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 5.8,
+     "pts": 5.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -1660,7 +1660,7 @@
      "opp": "PIT",
      "home": 0,
      "date": "2026-12-06",
-     "pts": 7.4,
+     "pts": 7.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1670,7 +1670,7 @@
      "opp": "WAS",
      "home": 0,
      "date": "2026-12-13",
-     "pts": 7.7,
+     "pts": 7.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -1680,7 +1680,7 @@
      "opp": "JAX",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 7.6,
+     "pts": 7.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -1710,7 +1710,7 @@
      "opp": "TEN",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 8.7,
+     "pts": 8.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -1781,7 +1781,7 @@
      "opp": "MIA",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 8.2,
+     "pts": 8.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1832,7 +1832,7 @@
      "opp": "ARI",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 10.2,
+     "pts": 10.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1842,7 +1842,7 @@
      "opp": "ATL",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 9.9,
+     "pts": 10.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -1893,7 +1893,7 @@
      "opp": "JAX",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 7.2,
+     "pts": 7.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1903,7 +1903,7 @@
      "opp": "PHI",
      "home": 0,
      "date": "2026-12-24",
-     "pts": 7.4,
+     "pts": 7.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -1945,7 +1945,7 @@
      "opp": "DEN",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 9.1,
+     "pts": 9.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -1975,7 +1975,7 @@
      "opp": "MIN",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 8.9,
+     "pts": 8.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -1985,7 +1985,7 @@
      "opp": "BUF",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 8.7,
+     "pts": 8.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2056,7 +2056,7 @@
      "opp": "NYG",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 6.3,
+     "pts": 6.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -2077,7 +2077,7 @@
      "opp": "MIA",
      "home": 1,
      "date": "2026-12-06",
-     "pts": 7.8,
+     "pts": 8.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -2087,7 +2087,7 @@
      "opp": "NYJ",
      "home": 0,
      "date": "2026-12-13",
-     "pts": 7.7,
+     "pts": 7.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -2097,7 +2097,7 @@
      "opp": "LV",
      "home": 0,
      "date": "2026-12-20",
-     "pts": 8.0,
+     "pts": 8.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -2107,7 +2107,7 @@
      "opp": "BUF",
      "home": 1,
      "date": "2026-12-25",
-     "pts": 7.6,
+     "pts": 7.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -2117,7 +2117,7 @@
      "opp": "NE",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 7.8,
+     "pts": 8.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -2127,7 +2127,7 @@
      "opp": "LAC",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 8.1,
+     "pts": 8.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -2168,7 +2168,7 @@
      "opp": "IND",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 7.8,
+     "pts": 7.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -2188,7 +2188,7 @@
      "opp": "PIT",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 7.0,
+     "pts": 7.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -2198,7 +2198,7 @@
      "opp": "HOU",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 6.9,
+     "pts": 7.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -2219,7 +2219,7 @@
      "opp": "KC",
      "home": 1,
      "date": "2026-12-03",
-     "pts": 5.8,
+     "pts": 5.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -2239,7 +2239,7 @@
      "opp": "DAL",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 7.2,
+     "pts": 7.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -2249,7 +2249,7 @@
      "opp": "SEA",
      "home": 0,
      "date": "2026-12-25",
-     "pts": 5.7,
+     "pts": 5.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -2259,7 +2259,7 @@
      "opp": "TB",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 6.1,
+     "pts": 6.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -2269,7 +2269,7 @@
      "opp": "SEA",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 5.9,
+     "pts": 6.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -2290,7 +2290,7 @@
      "opp": "WAS",
      "home": 1,
      "date": "2026-12-06",
-     "pts": 7.3,
+     "pts": 7.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -2330,7 +2330,7 @@
      "opp": "PIT",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 6.9,
+     "pts": 7.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -2340,7 +2340,7 @@
      "opp": "HOU",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 6.8,
+     "pts": 6.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -2371,7 +2371,7 @@
      "opp": "LV",
      "home": 0,
      "date": "2026-12-13",
-     "pts": 8.4,
+     "pts": 8.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -2443,7 +2443,7 @@
      "opp": "DEN",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 6.0,
+     "pts": 6.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -2453,7 +2453,7 @@
      "opp": "TEN",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 7.1,
+     "pts": 7.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -2504,7 +2504,7 @@
      "opp": "IND",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 10.5,
+     "pts": 10.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -2524,7 +2524,7 @@
      "opp": "HOU",
      "home": 1,
      "date": "2026-12-24",
-     "pts": 9.8,
+     "pts": 9.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2534,7 +2534,7 @@
      "opp": "SF",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 9.8,
+     "pts": 9.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2544,7 +2544,7 @@
      "opp": "NYG",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 9.7,
+     "pts": 9.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2565,7 +2565,7 @@
      "opp": "TEN",
      "home": 0,
      "date": "2026-12-06",
-     "pts": 10.5,
+     "pts": 10.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2575,7 +2575,7 @@
      "opp": "HOU",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 9.8,
+     "pts": 9.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -2585,7 +2585,7 @@
      "opp": "ATL",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 10.3,
+     "pts": 10.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -2595,7 +2595,7 @@
      "opp": "MIN",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 9.4,
+     "pts": 9.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -2605,7 +2605,7 @@
      "opp": "JAX",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 9.5,
+     "pts": 9.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2615,7 +2615,7 @@
      "opp": "DAL",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 10.9,
+     "pts": 11.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -2636,7 +2636,7 @@
      "opp": "SF",
      "home": 1,
      "date": "2026-12-06",
-     "pts": 10.4,
+     "pts": 10.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -2646,7 +2646,7 @@
      "opp": "SEA",
      "home": 0,
      "date": "2026-12-13",
-     "pts": 9.7,
+     "pts": 9.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -2656,7 +2656,7 @@
      "opp": "CLE",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 10.1,
+     "pts": 10.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -2666,7 +2666,7 @@
      "opp": "DET",
      "home": 0,
      "date": "2026-12-28",
-     "pts": 10.2,
+     "pts": 10.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -2676,7 +2676,7 @@
      "opp": "DAL",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 11.0,
+     "pts": 11.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -2686,7 +2686,7 @@
      "opp": "PHI",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 10.4,
+     "pts": 10.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2717,7 +2717,7 @@
      "opp": "BAL",
      "home": 0,
      "date": "2026-12-13",
-     "pts": 6.8,
+     "pts": 6.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2727,7 +2727,7 @@
      "opp": "NO",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 6.8,
+     "pts": 6.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2778,7 +2778,7 @@
      "opp": "CHI",
      "home": 0,
      "date": "2026-12-06",
-     "pts": 6.7,
+     "pts": 6.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -2788,7 +2788,7 @@
      "opp": "PIT",
      "home": 1,
      "date": "2026-12-14",
-     "pts": 6.6,
+     "pts": 6.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2798,7 +2798,7 @@
      "opp": "HOU",
      "home": 0,
      "date": "2026-12-20",
-     "pts": 6.5,
+     "pts": 6.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2808,7 +2808,7 @@
      "opp": "DAL",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 7.5,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2818,7 +2818,7 @@
      "opp": "WAS",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 6.9,
+     "pts": 7.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -2828,7 +2828,7 @@
      "opp": "IND",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 7.2,
+     "pts": 7.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -2869,7 +2869,7 @@
      "opp": "BAL",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 9.6,
+     "pts": 9.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2889,7 +2889,7 @@
      "opp": "TEN",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 10.0,
+     "pts": 10.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -2899,7 +2899,7 @@
      "opp": "BAL",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 9.4,
+     "pts": 9.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -2920,7 +2920,7 @@
      "opp": "DEN",
      "home": 0,
      "date": "2026-12-06",
-     "pts": 10.5,
+     "pts": 10.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -2930,7 +2930,7 @@
      "opp": "CHI",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 11.0,
+     "pts": 10.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -2940,7 +2940,7 @@
      "opp": "GB",
      "home": 0,
      "date": "2026-12-20",
-     "pts": 10.7,
+     "pts": 10.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2950,7 +2950,7 @@
      "opp": "LAC",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 11.2,
+     "pts": 11.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -2960,7 +2960,7 @@
      "opp": "BUF",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 10.7,
+     "pts": 10.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2970,7 +2970,7 @@
      "opp": "NE",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 10.9,
+     "pts": 10.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -2991,7 +2991,7 @@
      "opp": "MIN",
      "home": 0,
      "date": "2026-12-06",
-     "pts": 7.0,
+     "pts": 6.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -3001,7 +3001,7 @@
      "opp": "NO",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 7.4,
+     "pts": 7.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -3011,7 +3011,7 @@
      "opp": "CIN",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 7.3,
+     "pts": 7.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -3021,7 +3021,7 @@
      "opp": "PIT",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 6.9,
+     "pts": 7.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -3031,7 +3031,7 @@
      "opp": "SEA",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 6.9,
+     "pts": 7.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -3041,7 +3041,7 @@
      "opp": "ATL",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 7.5,
+     "pts": 7.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -3062,7 +3062,7 @@
      "opp": "KC",
      "home": 1,
      "date": "2026-12-03",
-     "pts": 7.2,
+     "pts": 7.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -3082,7 +3082,7 @@
      "opp": "DAL",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 7.9,
+     "pts": 7.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -3102,7 +3102,7 @@
      "opp": "TB",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 7.3,
+     "pts": 7.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -3112,7 +3112,7 @@
      "opp": "SEA",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 7.1,
+     "pts": 7.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -3143,7 +3143,7 @@
      "opp": "WAS",
      "home": 0,
      "date": "2026-12-13",
-     "pts": 7.5,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -3173,7 +3173,7 @@
      "opp": "GB",
      "home": 0,
      "date": "2027-01-04",
-     "pts": 7.1,
+     "pts": 7.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -3183,7 +3183,78 @@
      "opp": "TEN",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 7.9,
+     "pts": 8.1,
+     "tag": null,
+     "played": false,
+     "actual": null
+    }
+   ]
+  },
+  {
+   "player": "Mike Gesicki",
+   "pos": "TE",
+   "team": "CIN",
+   "owned": 46.9,
+   "xfp_last3": 6.9,
+   "xfp_rise": -1.1,
+   "injury": null,
+   "weeks": [
+    {
+     "kind": "game",
+     "opp": "CLE",
+     "home": 0,
+     "date": "2026-12-06",
+     "pts": 6.5,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "KC",
+     "home": 1,
+     "date": "2026-12-13",
+     "pts": 6.5,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "CAR",
+     "home": 0,
+     "date": "2026-12-20",
+     "pts": 6.7,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "IND",
+     "home": 0,
+     "date": "2026-12-27",
+     "pts": 6.9,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "BAL",
+     "home": 1,
+     "date": "2026-12-31",
+     "pts": 7.0,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "CLE",
+     "home": 1,
+     "date": "2027-01-10",
+     "pts": 6.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -3204,7 +3275,7 @@
      "opp": "HOU",
      "home": 1,
      "date": "2026-12-06",
-     "pts": 6.5,
+     "pts": 6.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -3224,7 +3295,7 @@
      "opp": "BAL",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 6.9,
+     "pts": 7.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -3234,7 +3305,7 @@
      "opp": "CAR",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 6.9,
+     "pts": 7.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -3244,7 +3315,7 @@
      "opp": "TEN",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 7.1,
+     "pts": 7.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -3254,7 +3325,7 @@
      "opp": "BAL",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 6.7,
+     "pts": 6.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -3285,7 +3356,7 @@
      "opp": "CHI",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 7.7,
+     "pts": 7.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -3305,7 +3376,7 @@
      "opp": "LAC",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 7.9,
+     "pts": 7.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -3366,7 +3437,7 @@
      "opp": "NO",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 8.7,
+     "pts": 8.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -3376,7 +3447,7 @@
      "opp": "ATL",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 8.7,
+     "pts": 8.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -3386,7 +3457,7 @@
      "opp": "LA",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 8.4,
+     "pts": 8.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -3428,7 +3499,7 @@
      "opp": "DEN",
      "home": 1,
      "date": "2026-12-20",
-     "pts": 9.0,
+     "pts": 9.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -3448,7 +3519,7 @@
      "opp": "ARI",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 9.5,
+     "pts": 9.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -3479,7 +3550,7 @@
      "opp": "DAL",
      "home": 1,
      "date": "2026-12-07",
-     "pts": 8.6,
+     "pts": 8.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -3499,7 +3570,7 @@
      "opp": "PHI",
      "home": 0,
      "date": "2026-12-19",
-     "pts": 7.8,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -3509,7 +3580,7 @@
      "opp": "LA",
      "home": 1,
      "date": "2026-12-25",
-     "pts": 8.2,
+     "pts": 7.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -3519,7 +3590,7 @@
      "opp": "CAR",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 8.2,
+     "pts": 8.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -3529,7 +3600,7 @@
      "opp": "LA",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 8.0,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -3551,7 +3622,7 @@
      "opp": "DEN",
      "home": 1,
      "date": "2026-12-13",
-     "pts": 7.3,
+     "pts": 7.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -3561,7 +3632,7 @@
      "opp": "ARI",
      "home": 0,
      "date": "2026-12-20",
-     "pts": 7.9,
+     "pts": 8.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -3581,7 +3652,7 @@
      "opp": "MIN",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 7.1,
+     "pts": 7.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -3591,7 +3662,7 @@
      "opp": "BUF",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 6.8,
+     "pts": 6.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -3642,7 +3713,7 @@
      "opp": "NYJ",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 7.2,
+     "pts": 7.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -3652,7 +3723,7 @@
      "opp": "DEN",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 7.1,
+     "pts": 7.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -3662,7 +3733,7 @@
      "opp": "MIA",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 7.2,
+     "pts": 7.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -3675,8 +3746,8 @@
    "player": "Emmett Johnson",
    "team": "KC",
    "rb1": "Kenneth Walker III",
-   "idx": 127.3,
-   "car": 18.8,
+   "idx": 128.0,
+   "car": 18.9,
    "ppr": 16.9,
    "now": 2.9,
    "bcs": 0.897,
@@ -3688,8 +3759,8 @@
    "player": "Blake Corum",
    "team": "LA",
    "rb1": "Kyren Williams",
-   "idx": 118.9,
-   "car": 17.6,
+   "idx": 120.1,
+   "car": 17.7,
    "ppr": 16.0,
    "now": 11.6,
    "bcs": 0.871,
@@ -3701,9 +3772,9 @@
    "player": "Sione Vaki",
    "team": "DET",
    "rb1": "Jahmyr Gibbs",
-   "idx": 114.8,
-   "car": 17.0,
-   "ppr": 15.5,
+   "idx": 116.8,
+   "car": 17.3,
+   "ppr": 15.6,
    "now": 3.5,
    "bcs": 0.956,
    "ros": 2.4,
@@ -3714,9 +3785,9 @@
    "player": "Kaelon Black",
    "team": "SF",
    "rb1": "Christian McCaffrey",
-   "idx": 112.3,
-   "car": 16.6,
-   "ppr": 15.2,
+   "idx": 113.6,
+   "car": 16.8,
+   "ppr": 15.3,
    "now": 8.1,
    "bcs": 0.898,
    "ros": 42.2,
@@ -3727,9 +3798,9 @@
    "player": "Kenny Gainwell",
    "team": "TB",
    "rb1": "Bucky Irving",
-   "idx": 109.4,
-   "car": 16.2,
-   "ppr": 14.9,
+   "idx": 111.2,
+   "car": 16.4,
+   "ppr": 15.0,
    "now": 5.6,
    "bcs": 0.817,
    "ros": 54.0,
@@ -3740,8 +3811,8 @@
    "player": "Breece Hall",
    "team": "NYJ",
    "rb1": "Braelon Allen",
-   "idx": 107.8,
-   "car": 15.9,
+   "idx": 108.4,
+   "car": 16.0,
    "ppr": 14.7,
    "now": 14.6,
    "bcs": 0.878,
@@ -3753,8 +3824,8 @@
    "player": "Jordan Mason",
    "team": "MIN",
    "rb1": "Aaron Jones",
-   "idx": 107.0,
-   "car": 15.8,
+   "idx": 107.7,
+   "car": 15.9,
    "ppr": 14.6,
    "now": 12.8,
    "bcs": 0.892,
@@ -3766,9 +3837,9 @@
    "player": "Justice Hill",
    "team": "BAL",
    "rb1": "Derrick Henry",
-   "idx": 104.8,
-   "car": 15.5,
-   "ppr": 14.4,
+   "idx": 106.6,
+   "car": 15.7,
+   "ppr": 14.5,
    "now": 4.1,
    "bcs": 0.893,
    "ros": 30.2,
@@ -3779,9 +3850,9 @@
    "player": "Brian Robinson",
    "team": "ATL",
    "rb1": "Bijan Robinson",
-   "idx": 104.3,
-   "car": 15.4,
-   "ppr": 14.3,
+   "idx": 105.8,
+   "car": 15.6,
+   "ppr": 14.4,
    "now": 8.2,
    "bcs": 0.828,
    "ros": null,
@@ -3792,9 +3863,9 @@
    "player": "Seth McGowan",
    "team": "IND",
    "rb1": "Jonathan Taylor",
-   "idx": 104.1,
-   "car": 15.4,
-   "ppr": 14.3,
+   "idx": 105.8,
+   "car": 15.6,
+   "ppr": 14.4,
    "now": 5.2,
    "bcs": 0.879,
    "ros": null,
@@ -3802,12 +3873,25 @@
    "status": "Week 12: Out (Hamstring)"
   },
   {
+   "player": "Ray Davis",
+   "team": "BUF",
+   "rb1": "James Cook",
+   "idx": 105.1,
+   "car": 15.5,
+   "ppr": 14.3,
+   "now": 2.2,
+   "bcs": 0.7,
+   "ros": 3.2,
+   "active": true,
+   "status": "Active"
+  },
+  {
    "player": "Kyle Monangai",
    "team": "CHI",
    "rb1": "D'Andre Swift",
-   "idx": 103.8,
-   "car": 15.3,
-   "ppr": 14.2,
+   "idx": 104.9,
+   "car": 15.5,
+   "ppr": 14.3,
    "now": 10.9,
    "bcs": 0.639,
    "ros": 76.9,
@@ -3815,10 +3899,23 @@
    "status": "Active"
   },
   {
+   "player": "Mike Washington Jr.",
+   "team": "LV",
+   "rb1": "Ashton Jeanty",
+   "idx": 104.3,
+   "car": 15.4,
+   "ppr": 14.2,
+   "now": 8.0,
+   "bcs": 0.951,
+   "ros": 25.0,
+   "active": true,
+   "status": "Active"
+  },
+  {
    "player": "David Montgomery",
    "team": "HOU",
    "rb1": "Woody Marks",
-   "idx": 103.4,
+   "idx": 103.8,
    "car": 15.3,
    "ppr": 14.2,
    "now": 11.5,
@@ -3828,38 +3925,12 @@
    "status": "Active"
   },
   {
-   "player": "Mike Washington Jr.",
-   "team": "LV",
-   "rb1": "Ashton Jeanty",
-   "idx": 103.2,
-   "car": 15.2,
-   "ppr": 14.2,
-   "now": 8.0,
-   "bcs": 0.951,
-   "ros": 25.0,
-   "active": true,
-   "status": "Active"
-  },
-  {
-   "player": "Ray Davis",
-   "team": "BUF",
-   "rb1": "James Cook",
-   "idx": 103.0,
-   "car": 15.2,
-   "ppr": 14.2,
-   "now": 2.2,
-   "bcs": 0.7,
-   "ros": 3.2,
-   "active": true,
-   "status": "Active"
-  },
-  {
    "player": "Jonah Coleman",
    "team": "DEN",
    "rb1": "J.K. Dobbins",
-   "idx": 94.9,
-   "car": 14.0,
-   "ppr": 13.3,
+   "idx": 95.1,
+   "car": 14.1,
+   "ppr": 13.2,
    "now": 12.9,
    "bcs": 0.696,
    "ros": 91.8,
@@ -3870,12 +3941,25 @@
    "player": "Chris Rodriguez Jr.",
    "team": "JAX",
    "rb1": "Bhayshul Tuten",
-   "idx": 93.5,
-   "car": 13.8,
+   "idx": 94.4,
+   "car": 14.0,
    "ppr": 13.1,
    "now": 6.3,
    "bcs": 0.724,
    "ros": 53.9,
+   "active": true,
+   "status": "Active"
+  },
+  {
+   "player": "Rico Dowdle",
+   "team": "PIT",
+   "rb1": "Jaylen Warren",
+   "idx": 90.5,
+   "car": 13.4,
+   "ppr": 12.7,
+   "now": 7.8,
+   "bcs": 0.827,
+   "ros": 71.6,
    "active": true,
    "status": "Active"
   }

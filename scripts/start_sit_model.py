@@ -49,7 +49,9 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 REPORTS = ROOT / "reports"
 
-START = 2018  # PFR yards-after-contact data begins in 2018
+START = 2007        # player/defense history (form averages) is built from here
+TRAIN_START = 2018  # models learn only from 2018+: training on 2007-2017 too tested worse
+                    # (scripts/rb_window_experiments.py), but the longer history improves form inputs
 HL_PLAYER = 4
 HL_DEF = 6
 HIST_SHRINK = 3
@@ -315,18 +317,21 @@ class Model:
         self.medians = {c: (0.0 if v is None else v) for c, v in self.medians.items()}
         t = fill_features(train, self.medians, self.feats)
         X = t.select(self.feats).to_numpy()
+        # Drop inputs with no variation in this training data (e.g. snap counts before 2012):
+        # they carry no information and make the fit rank-deficient.
+        self.keep = X.std(0) > 1e-9
+        X = X[:, self.keep]
         self.mu, self.sd = X.mean(0), X.std(0)
-        self.sd[self.sd == 0] = 1.0  # e.g. a feature that's always the median for this position
         self.res = sm.OLS(t["ppr"].to_numpy(), sm.add_constant((X - self.mu) / self.sd)).fit(cov_type="HC1")
         self.resid = self.res.resid
 
     def predict(self, df: pl.DataFrame) -> np.ndarray:
-        X = fill_features(df, self.medians, self.feats).select(self.feats).to_numpy()
+        X = fill_features(df, self.medians, self.feats).select(self.feats).to_numpy()[:, self.keep]
         return self.res.predict(sm.add_constant((X - self.mu) / self.sd, has_constant="add"))
 
     def coef_table(self) -> pl.DataFrame:
         return pl.DataFrame({
-            "feature": [ALL_LABELS[c] for c in self.feats],
+            "feature": [ALL_LABELS[c] for c, k in zip(self.feats, self.keep) if k],
             "pts_per_1sd": np.round(self.res.params[1:], 2),
             "p_value": np.round(self.res.pvalues[1:], 4),
         }).sort(pl.col("pts_per_1sd").abs(), descending=True)
@@ -411,9 +416,9 @@ def fit_and_project(pos: str, player_ids: list[str], season: int, from_week: int
     test = data.filter(done)
     mae = float("nan")
     if test.height:
-        mv = Model(data.filter(pl.col("season") < season), feats)
+        mv = Model(data.filter(pl.col("season") < season, pl.col("season") >= TRAIN_START), feats)
         mae = float(np.abs(test["ppr"].to_numpy() - mv.predict(test)).mean())
-    model = Model(data.filter((pl.col("season") < season) | done), feats)
+    model = Model(data.filter((pl.col("season") < season) | done, pl.col("season") >= TRAIN_START), feats)
     return project(g, tg, model, player_ids, season, from_week, vacated), mae
 
 
@@ -438,7 +443,8 @@ def main() -> None:
     feats = features_for(pos)
     data = training_frame(g, tg, pos)
     test_mask = (pl.col("season") == args.season) & (pl.col("week") < args.from_week)
-    train, test = data.filter(pl.col("season") < args.season), data.filter(test_mask)
+    train = data.filter(pl.col("season") < args.season, pl.col("season") >= TRAIN_START)
+    test = data.filter(test_mask)
 
     # 1) Validate: train on past seasons, score the current season it hasn't seen
     m_val = Model(train, feats)
@@ -449,7 +455,7 @@ def main() -> None:
     r2 = 1 - ((y - pt) ** 2).sum() / ((y - y.mean()) ** 2).sum()
 
     # 2) Final model: refit on everything through the last completed week
-    model = Model(data.filter((pl.col("season") < args.season) | test_mask), feats)
+    model = Model(data.filter((pl.col("season") < args.season) | test_mask, pl.col("season") >= TRAIN_START), feats)
     proj = project(g, tg, model, names["player_id"].to_list(), args.season, args.from_week)
 
     # Current-season profile in plain units

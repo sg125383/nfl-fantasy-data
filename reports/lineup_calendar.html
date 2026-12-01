@@ -1,0 +1,209 @@
+<title>Lineup Calendar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a personal lineup tool, read weekly
+   IDEA a Swiss railway departures board: weeks are departures, players are lines, starting slots are lit
+   PICTURE the roster x week grid, starters solid black with their slot, bench cells graded grey by projection
+   COLOUR white ground, black ink, signal red only for lineup-lock days and injury flags, one grey
+   TYPE Archivo expanded 800 for title and numerals + Archivo text
+   LAYOUT title and Walker switch across the top, grid full width beneath grouped by position; weekly lineup cards below; phone: grid scrolls with pinned names */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0e0e0e,#f2f2f2);--grey:light-dark(#6b6b6b,#9a9a9a);--rule:light-dark(#d9d9d9,#2e2e2e);--soft:light-dark(#f3f3f3,#1a1a1a);--red:light-dark(#e4002b,#ff4d5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-top:8px solid var(--ink);padding-top:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800;font-stretch:112%;line-height:1.05;letter-spacing:-.02em;margin:0}
+.lede{margin:10px 0 0;font-size:17px;max-width:64ch}
+.lede b{font-weight:700}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ctl>span{font-size:14px;color:var(--grey)}
+.seg{display:inline-flex;border:2px solid var(--ink)}
+.seg button{font:600 14px Archivo,sans-serif;background:var(--bg);color:var(--ink);border:0;padding:10px 14px;min-height:44px;cursor:pointer}
+.seg button+button{border-left:2px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.ctl small{flex-basis:100%;font-size:13px;color:var(--grey);max-width:30ch}
+.scroll{overflow-x:auto;margin-top:28px;border-top:2px solid var(--ink)}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:880px}
+th,td{padding:0;text-align:left;vertical-align:top}
+thead th{padding:12px 8px 10px;border-bottom:1px solid var(--rule);font-weight:400}
+thead .wk{font-size:28px;font-weight:800;font-stretch:112%;line-height:1;font-variant-numeric:tabular-nums}
+thead .dates{display:block;font-size:13px;color:var(--grey);margin-top:4px;white-space:nowrap}
+thead .po{display:block;font-size:13px;font-weight:700;margin-top:2px}
+th.name,td.name{position:sticky;left:0;background:var(--bg);z-index:1;padding:10px 14px 10px 0;width:190px}
+td.name b{display:block;font-weight:700;font-size:15px;line-height:1.2}
+td.name small{color:var(--grey);font-size:13px}
+td.name .flag{color:var(--red);font-weight:700}
+tr.grp td{padding:16px 0 4px;font-size:13px;font-weight:700;color:var(--grey);border-top:2px solid var(--ink)}
+tr.grp:first-child td{border-top:0}
+tbody tr.p+tr.p td{border-top:1px solid var(--rule)}
+td.c{padding:5px}
+.cell{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 6px;padding:8px 10px;min-height:66px;border:1px solid var(--rule);background:var(--fill,var(--bg))}
+.cell .opp{font-size:14px;font-weight:600}
+.cell .pts{font-size:24px;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;grid-row:span 2;align-self:center;line-height:1}
+.cell .day{font-size:13px;color:var(--grey);white-space:nowrap}
+.cell .day.lock{color:var(--red);font-weight:700}
+.cell .slot{grid-column:1/-1;font-size:12px;font-weight:800;letter-spacing:.02em;margin-top:2px}
+.cell.start{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cell.start .day{color:color-mix(in srgb,var(--bg) 70%,var(--ink))}
+.cell.start .day.lock{color:#ff6b7a}
+.cell.bye{background:repeating-linear-gradient(135deg,var(--soft) 0 6px,var(--bg) 6px 12px);color:var(--grey);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.cell .avg{grid-column:1/-1;font-size:12px;opacity:.8}
+td.ros{padding:10px 0 10px 14px;text-align:right;white-space:nowrap}
+td.ros b{font-size:22px;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;display:block;line-height:1.1}
+td.ros small{color:var(--grey);font-size:13px}
+.po-col{background:var(--soft)}
+tfoot td{padding:10px 5px;border-top:2px solid var(--ink);font-weight:800;font-stretch:112%;font-size:20px;font-variant-numeric:tabular-nums}
+tfoot td.name{font-size:15px;font-stretch:100%}
+.key{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px;font-size:14px;color:var(--grey)}
+.key i{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:6px;border:1px solid var(--rule)}
+.key .k-start{background:var(--ink);border-color:var(--ink)}
+.key .k-bye{background:repeating-linear-gradient(135deg,var(--soft) 0 4px,var(--bg) 4px 8px)}
+.key .k-lock{border:0;width:auto;height:auto;font-style:normal;color:var(--red);font-weight:700;margin-right:4px}
+h2{font-size:28px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.1;margin:0 0 6px}
+.sub{color:var(--grey);margin:0 0 20px}
+.weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 24px;border-top:2px solid var(--ink)}
+.wkcard{padding:14px 0 16px;border-bottom:1px solid var(--rule)}
+.wkcard h3{margin:0 0 8px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.wkcard h3 span{color:var(--grey);font-weight:400}
+.wkcard ol{list-style:none;margin:0;padding:0}
+.wkcard li{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:6px;padding:3px 0;font-size:15px;align-items:baseline}
+.wkcard li .r{color:var(--grey);font-size:12px;font-weight:700}
+.wkcard li .v{font-variant-numeric:tabular-nums;font-weight:700}
+.wkcard li.b{color:var(--grey)}
+.wkcard li.b .v{font-weight:400}
+.wkcard li.tot{border-top:2px solid var(--ink);margin-top:4px;padding-top:5px;font-weight:800}
+.wkcard .bench{font-size:13px;color:var(--grey);margin:8px 0 0}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 40px;border-top:2px solid var(--ink);padding-top:18px}
+.notes h3{margin:0 0 4px;font-size:16px}
+.notes p{margin:0;font-size:15px;max-width:60ch}
+.fine{font-size:13px;color:var(--grey);margin-top:24px}
+@media(max-width:720px){header{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){th.name,td.name{width:132px;padding-right:8px}td.name b{font-size:14px}table{min-width:780px}.cell .pts{font-size:20px}}
+</style>
+
+<section class="band"><div class="wrap">
+  <header>
+    <div>
+      <h1>Lineup calendar, weeks 13–18</h1>
+      <p class="lede" id="lede"></p>
+    </div>
+    <div class="ctl"><span>Kenneth Walker (KC)</span>
+      <div class="seg" id="wseg" role="group" aria-label="Kenneth Walker status">
+        <button data-w="model">Unknown</button><button data-w="plays">Plays</button><button data-w="out">Out</button>
+      </div>
+      <small>Walker isn't on your team, but he decides Emmett Johnson's workload.</small>
+    </div>
+  </header>
+
+  <div class="scroll"><table id="grid"></table></div>
+  <div class="key">
+    <span><i class="k-start"></i>Starting, with slot</span>
+    <span><i></i>Bench (darker = more projected points)</span>
+    <span><i class="k-bye"></i>Bye</span>
+    <span><i class="k-lock">Thu</i>Not a Sunday game: set your lineup early</span>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Your lineup each week</h2>
+  <p class="sub">2 RB, 2 WR, 1 TE and 1 FLEX (RB, WR or TE), filled to get the most projected PPR points.</p>
+  <div class="weeks" id="weeks"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="notes">
+    <div><h3>Week 13 is your thinnest week</h3><p>Jeanty, Flowers and Warren are all on bye. That forces Rice, Hockenson and a backup RB into the lineup. It's the lowest projected week left, about 9 points below the others.</p></div>
+    <div><h3>Walker decides the Johnson call</h3><p>Emmett Johnson averaged 26.3 PPR points in the 3 games Walker missed and 7.6 in the 8 Walker played. KC plays Thursday Dec 3, so check Walker's status before then. If Walker plays, Johnson leaves the lineup and Gordon or Jacobs takes his place.</p></div>
+    <div><h3>Gordon or Jacobs at FLEX in week 13</h3><p>They're projected about the same. Jacobs has a finger injury and hasn't played since week 9, so start Gordon unless Jacobs is clearly healthy.</p></div>
+    <div><h3>Treat close numbers as ties</h3><p>Each position has its own regression, trained on 2018–2025 games. On 2026 games they missed by about 4.6 points per game for RBs, 4.4 for WRs and 3.8 for TEs, so a 1–2 point gap is a coin flip.</p></div>
+  </div>
+  <p class="fine">Full PPR. Data from nflverse through 2026 week 12. Rest-of-season column = projected points per game played. Weeks 15–17 are shaded as the usual fantasy playoffs. Model: github.com/sg125383/nfl-fantasy-data (private).</p>
+</div></section>
+
+<script>
+{
+const WEEKS=[[13,'Dec 3–7'],[14,'Dec 10–14'],[15,'Dec 17–21'],[16,'Dec 24–28'],[17,'Dec 31–Jan 4'],[18,'Jan 10']];
+const PO=new Set([15,16,17]);
+const SLOTS=[['RB',2],['WR',2],['TE',1]],FLEX=1;
+const NOTES={'Emmett Johnson':'Role depends on Walker','Josh Jacobs':'Finger, last played wk 9'};
+// from scripts/optimize_lineup.py --json: per week [opp, home, gameday, proj] or null for bye
+const P=[{"player":"Chase Brown","pos":"RB","team":"CIN","weeks":[["CLE",0,"2026-12-06",13.2],["KC",1,"2026-12-13",13.2],["CAR",0,"2026-12-20",14.1],["IND",0,"2026-12-27",13.4],["BAL",1,"2026-12-31",13.7],["CLE",1,"2027-01-10",13.5]]},{"player":"Emmett Johnson","pos":"RB","team":"KC","weeks":[["LA",0,"2026-12-03",14.1],["CIN",0,"2026-12-13",14.7],["NE",1,"2026-12-21",15.2],["SF",1,"2026-12-27",14.9],["LAC",0,"2027-01-03",15.2],["LV",1,"2027-01-10",15.6]]},{"player":"Ashton Jeanty","pos":"RB","team":"LV","weeks":[null,["LAC",1,"2026-12-13",15.8],["DEN",1,"2026-12-20",15.1],["TEN",1,"2026-12-27",15.7],["ARI",0,"2027-01-03",15.8],["KC",0,"2027-01-10",14.6]]},{"player":"Ollie Gordon II","pos":"RB","team":"MIA","weeks":[["DEN",0,"2026-12-06",11.6],["CHI",1,"2026-12-13",12.1],["GB",0,"2026-12-20",12.4],["LAC",1,"2026-12-27",12.5],["BUF",1,"2027-01-03",11.8],["NE",0,"2027-01-10",11.9]]},{"player":"Josh Jacobs","pos":"RB","team":"GB","weeks":[["NO",0,"2026-12-06",11.6],["BUF",1,"2026-12-13",11.5],["MIA",1,"2026-12-20",12.0],["CHI",0,"2026-12-25",11.4],["HOU",1,"2027-01-04",11.3],["DET",1,"2027-01-10",11.7]]},{"player":"Jadarian Price","pos":"RB","team":"SEA","weeks":[["DAL",1,"2026-12-07",8.1],["NYG",1,"2026-12-13",7.3],["PHI",0,"2026-12-19",7.1],["LA",1,"2026-12-25",6.8],["CAR",0,"2027-01-03",8.0],["LA",0,"2027-01-10",6.5]]},{"player":"Matthew Golden","pos":"WR","team":"GB","weeks":[["NO",0,"2026-12-06",13.6],["BUF",1,"2026-12-13",13.6],["MIA",1,"2026-12-20",13.8],["CHI",0,"2026-12-25",13.7],["HOU",1,"2027-01-04",13.7],["DET",1,"2027-01-10",14.0]]},{"player":"Rashee Rice","pos":"WR","team":"KC","weeks":[["LA",0,"2026-12-03",11.5],["CIN",0,"2026-12-13",11.6],["NE",1,"2026-12-21",11.9],["SF",1,"2026-12-27",11.9],["LAC",0,"2027-01-03",11.9],["LV",1,"2027-01-10",12.1]]},{"player":"Zay Flowers","pos":"WR","team":"BAL","weeks":[null,["TB",1,"2026-12-13",15.3],["PIT",0,"2026-12-20",14.7],["CLE",1,"2026-12-27",15.1],["CIN",0,"2026-12-31",15.0],["PIT",1,"2027-01-10",14.9]]},{"player":"Tyler Warren","pos":"TE","team":"IND","weeks":[null,["PHI",0,"2026-12-13",10.5],["TEN",0,"2026-12-20",11.0],["CIN",1,"2026-12-27",10.8],["CLE",0,"2027-01-03",10.6],["JAX",1,"2027-01-10",10.3]]},{"player":"T.J. Hockenson","pos":"TE","team":"MIN","weeks":[["CAR",1,"2026-12-06",10.1],["NE",0,"2026-12-10",9.6],["DET",1,"2026-12-20",10.4],["WAS",1,"2026-12-27",10.3],["NYJ",0,"2027-01-03",10.1],["CHI",1,"2027-01-10",10.0]]}];
+const JOHNSON_AVG={plays:7.6,out:26.3};
+let st={w:'model'};
+try{const s=JSON.parse(localStorage.getItem('lineupcal')||'{}');if(s.w)st.w=s.w}catch(e){}
+
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fmtDay=d=>{const t=new Date(d+'T12:00:00');return[DOW[t.getDay()],`${t.getMonth()+1}/${t.getDate()}`]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const short=n=>n.replace(/ (II|III|Jr\.)$/,'').split(' ').slice(-1)[0];
+
+function resolve(){
+  return P.map(p=>({...p,wks:p.weeks.map(g=>{
+    if(!g)return{kind:'bye'};
+    const[opp,home,date,proj]=g;let pts=proj,avg=false;
+    if(p.player==='Emmett Johnson'&&st.w!=='model'){pts=JOHNSON_AVG[st.w];avg=true}
+    return{kind:'game',opp,home,date,pts,avg};
+  })}));
+}
+// Best player at each fixed slot, then best remaining RB/WR/TE at FLEX
+function lineups(rows){
+  return WEEKS.map((_,i)=>{
+    const pool=rows.map((r,ri)=>({ri,r,g:r.wks[i]})).filter(x=>x.g.kind==='game').sort((a,b)=>b.g.pts-a.g.pts);
+    const slot=new Map(),lu=[];
+    SLOTS.forEach(([pos,n])=>pool.filter(x=>x.r.pos===pos).slice(0,n).forEach(x=>{slot.set(x.ri,pos);lu.push([pos,x])}));
+    pool.filter(x=>!slot.has(x.ri)).slice(0,FLEX).forEach(x=>{slot.set(x.ri,'FLEX');lu.push(['FLEX',x])});
+    const total=lu.reduce((a,[,x])=>a+x.g.pts,0);
+    const bench=pool.filter(x=>!slot.has(x.ri));
+    const bye=rows.filter(r=>r.wks[i].kind==='bye').map(r=>short(r.player));
+    return{slot,lu,total,bench,bye};
+  });
+}
+function render(){
+  const rows=resolve(),L=lineups(rows);
+  const head=`<thead><tr><th class="name"></th>${WEEKS.map(([w,d])=>`<th class="${PO.has(w)?'po-col':''}"><span class="wk">${w}</span><span class="dates">${d}</span>${PO.has(w)?'<span class="po">Playoffs</span>':''}</th>`).join('')}<th style="text-align:right"><span class="dates">Rest of season</span><span class="dates">pts / game</span></th></tr></thead>`;
+  let body='',lastPos='';
+  rows.forEach((r,ri)=>{
+    if(r.pos!==lastPos){lastPos=r.pos;body+=`<tr class="grp"><td colspan="8">${{RB:'Running backs',WR:'Wide receivers',TE:'Tight ends'}[r.pos]}</td></tr>`}
+    const g=r.wks.filter(x=>x.kind==='game');
+    const ppg=g.length?(g.reduce((a,x)=>a+x.pts,0)/g.length).toFixed(1):'–';
+    const cells=r.wks.map((x,i)=>{
+      const po=PO.has(WEEKS[i][0])?'po-col':'';
+      if(x.kind==='bye')return`<td class="c ${po}"><div class="cell bye">BYE</div></td>`;
+      const[d,md]=fmtDay(x.date),lock=d!=='Sun',s=L[i].slot.get(ri);
+      const shade=Math.round(Math.max(0,Math.min(1,(x.pts-4)/18))*38);
+      const fill=s?'':`style="--fill:color-mix(in srgb,var(--ink) ${shade}%,var(--bg))"`;
+      const dk=!s&&shade>30?' style="color:var(--bg)"':'';
+      return`<td class="c ${po}"><div class="cell${s?' start':''}" ${fill} title="${esc(r.player)} ${x.home?'vs':'@'} ${esc(x.opp)}: ${x.pts} pts">
+        <span class="opp"${dk}>${x.home?'vs ':'@'}${esc(x.opp)}</span><span class="pts"${dk}>${x.pts.toFixed(1)}</span>
+        <span class="day${lock?' lock':''}">${d} ${md}</span>${s?`<span class="slot">${s}</span>`:''}${x.avg?'<span class="avg">2026 avg in this role</span>':''}</div></td>`;
+    }).join('');
+    const note=NOTES[r.player]?` · <span class="flag">${esc(NOTES[r.player])}</span>`:'';
+    body+=`<tr class="p"><td class="name"><b>${esc(r.player)}</b><small>${esc(r.pos)} · ${esc(r.team)}${note}</small></td>${cells}<td class="ros"><b>${ppg}</b><small>${g.length} games</small></td></tr>`;
+  });
+  const tot=L.reduce((a,l)=>a+l.total,0);
+  const foot=`<tfoot><tr><td class="name">Lineup total</td>${L.map((l,i)=>`<td class="${PO.has(WEEKS[i][0])?'po-col':''}">${l.total.toFixed(1)}</td>`).join('')}<td style="text-align:right">${tot.toFixed(0)}</td></tr></tfoot>`;
+  document.getElementById('grid').innerHTML=head+`<tbody>${body}</tbody>`+foot;
+
+  document.getElementById('weeks').innerHTML=WEEKS.map(([w,d],i)=>{
+    const l=L[i];
+    const li=l.lu.map(([s,x])=>`<li><span class="r">${s}</span><span>${esc(x.r.player)}</span><span class="v">${x.g.pts.toFixed(1)}</span></li>`).join('');
+    const bench=l.bench.map(x=>`${short(x.r.player)} ${x.g.pts.toFixed(1)}`).join(', ');
+    return`<div class="wkcard"><h3>Week ${w}<span>${d}${PO.has(w)?' · playoffs':''}</span></h3><ol>${li}<li class="tot"><span></span><span>Total</span><span class="v">${l.total.toFixed(1)}</span></li></ol>
+      <p class="bench">Bench: ${esc(bench)}${l.bye.length?`<br>Bye: ${esc(l.bye.join(', '))}`:''}</p></div>`;
+  }).join('');
+
+  const wk13=L[0].lu.map(([s,x])=>short(x.r.player)).join(', ');
+  const wTxt={model:'Johnson\'s value depends on whether KC\'s Kenneth Walker plays, so set the switch once KC\'s injury report is out.',plays:'With Walker back, Johnson drops to a 7.6-point backup and leaves the lineup.',out:'With Walker out, Emmett Johnson is the best play on your roster.'}[st.w];
+  document.getElementById('lede').innerHTML=`<b>Week 13: start ${esc(wk13)}.</b> From week 14 your core is Jeanty, Flowers, Golden, Warren and Brown. ${wTxt}`;
+  document.querySelectorAll('#wseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===st.w));
+  try{localStorage.setItem('lineupcal',JSON.stringify(st))}catch(e){}
+}
+document.getElementById('wseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.w=b.dataset.w;render()}});
+render();
+}
+</script>

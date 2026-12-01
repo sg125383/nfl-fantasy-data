@@ -28,8 +28,13 @@ so once volume is known, YPC / YAC / explosive plays add ~nothing. Matchup and h
 add a small but statistically significant amount (about +/-1 point).
 
 Usage:
-    python scripts/rb_start_model.py
-    python scripts/rb_start_model.py --players "Chuba Hubbard" "Kenneth Walker III" --from-week 14
+    python scripts/start_sit_model.py                                   # RBs (default)
+    python scripts/start_sit_model.py --players "Chuba Hubbard" "Kenneth Walker III" --from-week 14
+    python scripts/start_sit_model.py --position WR --players "Zay Flowers" "Rashee Rice"
+    python scripts/start_sit_model.py --position TE --players "Tyler Warren"
+
+Each position gets its own regression, and the matchup features become that defense's
+points / explosive plays allowed to that position.
 """
 from __future__ import annotations
 
@@ -58,6 +63,7 @@ FEATURES = {
     "f_xfp": "Expected fantasy pts/game",
     "f_carry_share": "Carry share",
     "f_target_share": "Target share",
+    "f_air_share": "Air yards share",
     "f_snap": "Snap share",
     "f_ypc": "Yards per carry",
     "f_ypr": "Yards per catch",
@@ -65,9 +71,9 @@ FEATURES = {
     "f_ypg": "Scrimmage yards/game",
     "f_xtd": "Expected TDs/game",
     "f_expl": "Explosive plays/game",
-    "d_ppr": "Opp RB PPR pts allowed/game",
-    "d_expl": "Opp RB explosive plays allowed/game",
-    "d_ypc": "Opp RB yards/carry allowed",
+    "d_ppr": "Opp PPR pts allowed to position/game",
+    "d_expl": "Opp explosive plays allowed to position/game",
+    "d_ypc": "Opp yards/carry allowed to position",
     "t_pts": "Own team points/game",
     "o_pa": "Opp points allowed/game",
     "home": "Home game",
@@ -114,14 +120,14 @@ def explosive_plays() -> pl.DataFrame:
     )
 
 
-def rb_games() -> pl.DataFrame:
+def position_games(position: str = "RB") -> pl.DataFrame:
     s = pl.read_parquet(RAW / "player_stats_week.parquet").filter(
-        pl.col("season") >= START, pl.col("season_type") == "REG", pl.col("position") == "RB"
+        pl.col("season") >= START, pl.col("season_type") == "REG", pl.col("position") == position
     ).select(
         "player_id", "player_display_name", "season", "week", "game_id",
         fix("team").alias("team"), fix("opponent_team").alias("opp"),
         "carries", "rushing_yards", "receptions", "targets", "receiving_yards",
-        "target_share", pl.col("fantasy_points_ppr").alias("ppr"),
+        "target_share", "air_yards_share", pl.col("fantasy_points_ppr").alias("ppr"),
     )
     ids = (
         pl.read_parquet(RAW / "players.parquet")
@@ -157,7 +163,8 @@ def rb_games() -> pl.DataFrame:
         .with_columns(
             pl.col("explosive").fill_null(0),
             pl.col("target_share").fill_null(0),
-            (pl.col("carries") / pl.col("team_rush_att")).alias("carry_share"),
+            pl.col("air_yards_share").fill_null(0),
+            (pl.col("carries") / pl.col("team_rush_att")).fill_nan(0).fill_null(0).alias("carry_share"),
             (pl.col("rushing_yards") + pl.col("receiving_yards")).alias("scrim_yds"),
             (pl.col("carries") + pl.col("receptions")).alias("touches"),
         )
@@ -171,7 +178,7 @@ def add_player_form(g: pl.DataFrame, shift: bool) -> pl.DataFrame:
     e = lambda c: ewm(pl.col(c), HL_PLAYER, by, shift)  # noqa: E731
     return g.with_columns(
         f_ppr=e("ppr"), f_xfp=e("xfp"), f_carry_share=e("carry_share"),
-        f_target_share=e("target_share"), f_snap=e("snap"),
+        f_target_share=e("target_share"), f_air_share=e("air_yards_share"), f_snap=e("snap"),
         f_ypc=e("rushing_yards") / e("carries"),
         f_ypr=e("receiving_yards") / e("receptions"),
         f_yac=e("yac") / e("yac_carries"),
@@ -248,6 +255,7 @@ class Model:
         t = fill_features(train, self.medians)
         X = t.select(list(FEATURES)).to_numpy()
         self.mu, self.sd = X.mean(0), X.std(0)
+        self.sd[self.sd == 0] = 1.0  # e.g. a feature that's always the median for this position
         self.res = sm.OLS(t["ppr"].to_numpy(), sm.add_constant((X - self.mu) / self.sd)).fit(cov_type="HC1")
         self.resid = self.res.resid
 
@@ -312,16 +320,19 @@ def project(g, tg, model, player_ids, season, from_week):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--players", nargs="+", default=DEFAULT_PLAYERS)
+    ap.add_argument("--position", default="RB", choices=["RB", "WR", "TE"])
+    ap.add_argument("--suffix", default="", help="added to the output CSV name, e.g. _set2")
     ap.add_argument("--season", type=int, default=2026)
     ap.add_argument("--from-week", type=int, default=13)
     args = ap.parse_args()
 
-    g = rb_games()
+    pos = args.position
+    g = position_games(pos)
     tg = team_games()
     names = g.filter(pl.col("player_display_name").is_in(args.players)).select("player_id", "player_display_name").unique()
     missing = set(args.players) - set(names["player_display_name"])
     if missing:
-        raise SystemExit(f"Not found as RBs since {START}: {sorted(missing)}")
+        raise SystemExit(f"Not found as {pos}s since {START}: {sorted(missing)}")
 
     data = training_frame(g, tg)
     test_mask = (pl.col("season") == args.season) & (pl.col("week") < args.from_week)
@@ -345,6 +356,8 @@ def main() -> None:
         games=pl.len(),
         ppr_pg=pl.col("ppr").mean().round(1),
         carry_share=pl.col("carry_share").mean().round(3),
+        tgt_share=pl.col("target_share").mean().round(3),
+        air_share=pl.col("air_yards_share").mean().round(3),
         ypc=(pl.col("rushing_yards").sum() / pl.col("carries").sum()).round(2),
         yds_per_catch=(pl.col("receiving_yards").sum() / pl.col("receptions").sum()).round(1),
         yac_per_carry=(pl.col("yac").sum() / pl.col("yac_carries").sum()).round(2),
@@ -369,11 +382,11 @@ def main() -> None:
 
     REPORTS.mkdir(exist_ok=True)
     tag = f"{args.season}_wk{args.from_week}"
-    proj.drop([c for c in proj.columns if c.startswith(("f_", "d_")) or c in ("player_id",)]).write_csv(REPORTS / f"rb_projections_{tag}.csv")
+    proj.drop([c for c in proj.columns if c.startswith(("f_", "d_")) or c in ("player_id",)]).write_csv(REPORTS / f"{pos.lower()}_projections_{tag}{args.suffix}.csv")
 
     pl.Config.set_tbl_rows(60); pl.Config.set_tbl_cols(30); pl.Config.set_tbl_width_chars(240)
     pl.Config.set_tbl_hide_dataframe_shape(True)
-    print(f"Validation on {args.season} wk1-{args.from_week - 1} ({test.height} RB games, model trained {START}-{args.season - 1}):")
+    print(f"Validation on {args.season} wk1-{args.from_week - 1} ({test.height} {pos} games, model trained {START}-{args.season - 1}):")
     print(f"  model MAE {mae:.2f}  |  recent-form-only MAE {mae_b:.2f}  |  R^2 {r2:.3f}\n")
     print("What drives the prediction (PPR pts per +1 std dev, holding the others fixed):")
     print(model.coef_table(), "\n")
@@ -383,7 +396,7 @@ def main() -> None:
     print("Matchup detail:")
     print(proj.filter(pl.col("opp") != "BYE").select(
         "player", "week", "opp", "proj", "low", "high", "p15",
-        pl.col("d_ppr").round(1).alias("opp_rb_ppr_allowed"), pl.col("d_expl").round(2).alias("opp_expl_allowed"),
+        pl.col("d_ppr").round(1).alias("opp_ppr_allowed"), pl.col("d_expl").round(2).alias("opp_expl_allowed"),
         "hist_games", pl.col("hist_avg_ppr").round(1), pl.col("f_hist").round(2).alias("hist_adj")))
 
 

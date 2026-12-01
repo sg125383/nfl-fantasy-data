@@ -159,6 +159,12 @@ input[type=number]{max-width:6em}
 .overrides{font-size:14px;color:var(--grey)}
 .overrides li{margin:4px 0}
 .loading{padding:40px 0;color:var(--grey);font-size:17px}
+.lbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:-6px 0 20px}
+.lbar label{font-weight:700;font-size:14px}
+.lbar select{max-width:18em;min-height:38px;padding:4px 10px;font-weight:700}
+.lbar .count{font-size:13px;color:var(--grey)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.warn{border-color:var(--red);color:var(--red)}
 @media(max-width:860px){.setup{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){header{grid-template-columns:minmax(0,1fr)}.stamp{text-align:left}}
 @media(max-width:600px){th.name,td.name{width:132px;padding-right:8px}td.name b{font-size:14px}#grid{min-width:780px}.cell .pts{font-size:20px}.tbl{font-size:13px}.tbl th,.tbl td{padding:6px 4px}.field{grid-template-columns:minmax(0,1fr)}.field small{grid-column:1}}
@@ -171,6 +177,13 @@ input[type=number]{max-width:6em}
     <a href="#backups" data-tab="backups">Trusted backups<span class="n g" id="bkcount">0</span></a>
     <a href="#setup" data-tab="setup">League setup</a>
   </nav>
+  <div class="lbar">
+    <label for="lsel">League</label><select id="lsel"></select>
+    <button class="btn sm" id="lnew">New league</button>
+    <button class="btn sm ghost" id="ldup">Duplicate</button>
+    <button class="btn sm ghost" id="ldel">Delete</button>
+    <span class="count" id="lcount"></span>
+  </div>
   <header>
     <div>
       <h1 id="title">Fantasy lineup planner</h1>
@@ -262,9 +275,9 @@ input[type=number]{max-width:6em}
 // ---------------------------------------------------------------- defaults
 const EXAMPLE_NAMES=['Chase Brown','Emmett Johnson','Ashton Jeanty','Ollie Gordon II','Josh Jacobs','Jadarian Price','Matthew Golden','Rashee Rice','Zay Flowers','Tyler Warren','T.J. Hockenson'];
 const BASE={name:'My league',teams:10,scoring:'PPR',slots:{RB:2,WR:2,TE:1,FLEX:1},flex:['RB','WR','TE'],bench:6,playoffs:[15,16,17],bkMin:90,roster:null,taken:[],avail:[],example:true};
-const LS='ffplanner.cfg.v1';
+const LS='ffplanner.cfg.v1',LS2='ffplanner.state.v2';  // v1 = one league (migrated), v2 = {active, leagues}
 const POS=['RB','WR','TE'];
-let D=null,cfg=null,tab='lineup',byId=new Map(),store={mode:'device',ref:null},saveTimer=null,saving=false,dirty=false;
+let D=null,S=null,cfg=null,tab='lineup',byId=new Map(),store={mode:'device',ref:null},saveTimer=null,saving=false,dirty=false,delArmed=null;
 
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const fmtDay=d=>{const t=new Date(d+'T12:00:00');return[DOW[t.getDay()],`${t.getMonth()+1}/${t.getDate()}`]};
@@ -288,12 +301,37 @@ function normalize(c){
 }
 function exampleRoster(){const ids=[];EXAMPLE_NAMES.forEach(n=>{const p=D.players.find(x=>x.n===n);if(p)ids.push(p.id)});return ids}
 
+// ---------------------------------------------------------------- saved leagues
+const newId=()=>'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+// Accepts the v2 state {active, leagues} or an old single-league config, and returns v2 state.
+function fromSaved(obj){
+  if(obj&&obj.leagues&&typeof obj.leagues==='object'){
+    const st={active:obj.active,leagues:{}};
+    for(const[k,v]of Object.entries(obj.leagues)){const c=normalize(v);if(!c.roster)c.roster=exampleRoster();st.leagues[k]=c}
+    const ids=Object.keys(st.leagues);
+    if(ids.length){if(!st.leagues[st.active])st.active=ids[0];return st}
+  }
+  const c=normalize(obj&&!obj.leagues?obj:null);if(!c.roster)c.roster=exampleRoster();
+  const id=newId();return{active:id,leagues:{[id]:c}};
+}
+function useState(st){S=st;cfg=S.leagues[S.active]}
+function switchTo(id){if(!S.leagues[id])return;S.active=id;cfg=S.leagues[id];delArmed=null;save();render()}
+function addLeague(c){const id=newId();S.leagues[id]=c;switchTo(id)}
+function renderLeagueBar(){
+  const ids=Object.keys(S.leagues);
+  $('lsel').innerHTML=ids.map(id=>`<option value="${esc(id)}" ${id===S.active?'selected':''}>${esc(S.leagues[id].name)}</option>`).join('');
+  const del=$('ldel');del.disabled=ids.length<2;
+  del.textContent=delArmed===S.active?`Delete “${cfg.name}”? Click again`:'Delete';
+  del.classList.toggle('warn',delArmed===S.active);
+  $('lcount').textContent=`${ids.length} league${ids.length===1?'':'s'} saved`;
+}
+
 // ---------------------------------------------------------------- saving
 function setSaveNote(){
   const s={account:'Saved to your Claude account',device:'Saved in this browser',none:'Not saved (storage unavailable)'}[store.mode];
   $('stamp').innerHTML=`<b>${esc(cfg.name)}</b>${esc(s)}.<br>Projections updated ${esc(D.meta.updated)}; injury report week ${D.meta.injury_week}${D.meta.injury_week<D.meta.week?` (week ${D.meta.week} report not out yet)`:''}.`;
 }
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(cfg));return true}catch(e){return false}}
+function saveLocal(){try{localStorage.setItem(LS2,JSON.stringify(S));return true}catch(e){return false}}
 function save(){
   dirty=true;
   if(!saveLocal()&&store.mode==='device')store.mode='none';
@@ -301,7 +339,7 @@ function save(){
   saveTimer=setTimeout(async()=>{
     if(store.mode!=='account'||saving)return;
     saving=true;
-    try{await store.ref.set({cfg:JSON.stringify(cfg),v:1})}catch(e){store.mode='device'}
+    try{await store.ref.set({state:JSON.stringify(S),v:2})}catch(e){store.mode='device'}
     saving=false;setSaveNote();
   },700);
 }
@@ -318,7 +356,8 @@ async function connectAccount(){
     store={mode:'account',ref};
     if(snap.exists&&!dirty){
       const v=snap.data();
-      if(v&&typeof v.cfg==='string'){try{cfg=normalize(JSON.parse(v.cfg));if(!cfg.roster)cfg.roster=exampleRoster();saveLocal();render()}catch(e){}}
+      const raw=v&&(typeof v.state==='string'?v.state:typeof v.cfg==='string'?v.cfg:null);
+      if(raw){try{useState(fromSaved(JSON.parse(raw)));saveLocal();render()}catch(e){}}
     }else{save()}
     setSaveNote();
   }catch(e){}
@@ -465,7 +504,7 @@ function renderWaiverBox(wv){
     el.className='wbox hit';
     el.innerHTML=`<h3>Waiver pickups projected to outscore one of your starters</h3><a href="#waivers">All waiver targets</a>
       <ul>${ps.map(arr=>{const c=arr[0].c,tot=arr.reduce((s,x)=>s+x.gain,0);
-        return`<li><span><b>${esc(c.n)}</b> <small>${esc(c.p)} · ${esc(c.t)} · ${c.o==null?'unranked':c.o+'% rostered'}${(c.xr||0)>=3?' · <span class="up">rising usage</span>':''}</small><br><small>${arr.map(x=>`Week ${x.w}: ${f1(x.g.pts)} pts, over ${esc(short(x.vs?x.vs.r.n:'an empty slot'))}`).join(' · ')}</small></span><span class="g">+${f1(tot)} pts</span></li>`}).join('')}</ul>`;
+        return`<li><span><b>${esc(c.n)}</b> <small>${esc(c.p)} · ${esc(c.t)} · ${c.o==null?'unranked':c.o+'% rostered'}${(c.xr||0)>=3?' · <span class="up">rising usage</span>':''}</small><br><small>${arr.map(x=>`Week ${x.w}: ${f1(x.g.pts)} pts, over ${x.vs?esc(short(x.vs.r.n)):'an empty slot'}`).join(' · ')}</small></span><span class="g">+${f1(tot)} pts</span></li>`}).join('')}</ul>`;
   }else{
     let close=null;wv.best1.forEach(b=>{if(!close||b.x.gap>close.x.gap)close=b});
     const top=wv.risers.slice(0,3);
@@ -534,6 +573,7 @@ function render(){
   renderWaiverBox(wv);
   const bk=renderBackups(av);
   renderSetup(av);
+  renderLeagueBar();
   const range=`weeks ${W[0][0]}–${W.at(-1)[0]}`;
   const later=L.slice(1),cnt=new Map();later.forEach(l=>l.lu.forEach(([,x])=>cnt.set(x.r.n,(cnt.get(x.r.n)||0)+1)));
   const core=[...cnt].filter(([,n])=>later.length&&n===later.length).map(([p])=>short(p));
@@ -558,6 +598,13 @@ document.addEventListener('click',e=>{
   else if(b.dataset.remove)change(()=>{cfg.roster=cfg.roster.filter(id=>id!==b.dataset.remove)});
   else if(b.dataset.take)change(()=>{cfg.avail=cfg.avail.filter(id=>id!==b.dataset.take);if(!cfg.taken.includes(b.dataset.take))cfg.taken.push(b.dataset.take)});
   else if(b.dataset.unmark)change(()=>{cfg.taken=cfg.taken.filter(id=>id!==b.dataset.unmark);cfg.avail=cfg.avail.filter(id=>id!==b.dataset.unmark)});
+  else if(b.id==='lnew'){const n=Object.keys(S.leagues).length+1;addLeague(normalize({name:`League ${n}`,roster:[],example:false}));location.hash='#setup'}
+  else if(b.id==='ldup')addLeague(normalize({...JSON.parse(JSON.stringify(cfg)),name:`${cfg.name} (copy)`.slice(0,40),example:false}));
+  else if(b.id==='ldel'){
+    if(Object.keys(S.leagues).length<2)return;
+    if(delArmed!==S.active){delArmed=S.active;renderLeagueBar();setTimeout(()=>{if(delArmed){delArmed=null;renderLeagueBar()}},5000);return}
+    delete S.leagues[S.active];switchTo(Object.keys(S.leagues)[0]);
+  }
   else if(b.id==='reset-example')change(()=>{cfg.roster=exampleRoster()});
   else if(b.id==='clear-roster')change(()=>{cfg.roster=[]});
 });
@@ -575,6 +622,7 @@ $('form').addEventListener('change',e=>{
   });
 });
 $('search').addEventListener('input',renderResults);
+$('lsel').addEventListener('change',e=>switchTo(e.target.value));
 $('search').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=document.querySelector('#results [data-add]');if(b)b.click()}});
 function route(){
   tab={'#waivers':'waivers','#backups':'backups','#setup':'setup'}[location.hash]||'lineup';
@@ -586,9 +634,8 @@ window.addEventListener('hashchange',route);
 
 fetch('players.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{
   D=data;byId=new Map(D.players.map(p=>[p.id,p]));
-  let local=null;try{local=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
-  cfg=normalize(local);
-  if(!cfg.roster)cfg.roster=exampleRoster();
+  let local=null;try{local=JSON.parse(localStorage.getItem(LS2)||localStorage.getItem(LS)||'null')}catch(e){}
+  useState(fromSaved(local));
   route();
   connectAccount();
 }).catch(()=>{$('lede').textContent='The projections file could not be loaded. Reload the page to try again.'});

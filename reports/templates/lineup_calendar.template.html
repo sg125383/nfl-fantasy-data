@@ -381,7 +381,7 @@ function render(){
   document.getElementById('title').textContent={waivers:`Waiver targets, weeks ${WEEKS[0][0]}–${WEEKS.at(-1)[0]}`,backups:`Trusted backup RBs, ${M.season}`,lineup:`Lineup calendar, weeks ${WEEKS[0][0]}–${WEEKS.at(-1)[0]}`}[tab];
   document.getElementById('lede').innerHTML={waivers:wvTxt,backups:bkTxt,lineup:lineupTxt}[tab];
   document.getElementById('stamp').innerHTML=`<b>Updated ${esc(M.updated)}</b>Injury report: week ${M.injury_week}${M.injury_week<M.week?' (week '+M.week+' report not out yet)':''}. Stats through week ${M.stats_through}.`;
-  document.getElementById('fine').textContent=`Full ${M.scoring}. Data from nflverse. "On waivers" = rostered in under ${M.waiver_max}% of ESPN and Yahoo leagues (FantasyPros, ${M.roster_pct_date}), which are mostly 10-team; your league may differ. Players ruled Out, Doubtful or on injured reserve get no projection that week; Questionable players are flagged. Weeks ${[...PO].join(', ')} are shaded as the fantasy playoffs. Refreshed automatically Wednesday evening and Saturday morning. Model: github.com/sg125383/nfl-fantasy-data (private).`;
+  document.getElementById('fine').textContent=`Full ${M.scoring}. Data from nflverse. "On waivers" = rostered in under ${M.waiver_max}% of ESPN and Yahoo leagues (FantasyPros, ${M.roster_pct_date}), which are mostly 10-team; your league may differ. Players ruled Out, Doubtful or on injured reserve get no projection that week; Questionable players are flagged. Weeks ${[...PO].join(', ')} are shaded as the fantasy playoffs. Refreshed automatically Wednesday evening and Saturday morning. Model and data: github.com/sg125383/nfl-fantasy-data.`;
 }
 function route(){
   tab={'#waivers':'waivers','#backups':'backups'}[location.hash]||'lineup';

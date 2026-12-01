@@ -131,7 +131,7 @@ def main() -> None:
     all_names = [n for v in roster.values() for n in v]
     pool = waiver_pool(cfg["waiver_max_rostered_pct"], all_names)
     tg = m.team_games()
-    proj_all, mae, roster_ids, waiver_info = [], {}, {}, []
+    proj_all, mae, roster_ids, waiver_info, universe_info = [], {}, {}, [], []
     for pos in ["RB", "WR", "TE"]:
         g = m.position_games(pos)
         latest = (g.sort("season", "week").group_by("player_display_name", maintain_order=True)
@@ -146,8 +146,16 @@ def main() -> None:
         cand = (pool.filter(pl.col("pos") == pos).join(trend, on="player_id")
                 .filter(pl.col("last_week") >= week - 3, ~pl.col("player_id").is_in(mine)))
         waiver_info.append(cand.with_columns(pos=pl.lit(pos)))
-        proj, mae[pos] = m.fit_and_project(pos, mine + cand["player_id"].to_list(), S, week, g, tg)
+        # app universe: everyone at this position who played in the last 4 weeks, plus your roster
+        active = trend.filter(pl.col("last_week") >= week - 4)["player_id"].to_list()
+        uni = list(dict.fromkeys(mine + cand["player_id"].to_list() + active))
+        proj, mae[pos] = m.fit_and_project(pos, uni, S, week, g, tg)
         proj_all.append(proj.with_columns(pos=pl.lit(pos)))
+        recs = (g.sort("player_id", "season", "week")
+                .with_columns(r=m.ewm(pl.col("receptions"), m.HL_PLAYER, "player_id", False))
+                .group_by("player_id").agg(rec_pg=pl.col("r").last()))
+        universe_info.append(trend.filter(pl.col("player_id").is_in(uni)).join(recs, on="player_id", how="left")
+                             .with_columns(pos=pl.lit(pos)).select("player_id", "pos", "rec_pg", "xfp_last3", "xfp_rise"))
     proj = pl.concat(proj_all, how="diagonal_relaxed")
     waiver_info = pl.concat(waiver_info, how="diagonal_relaxed")
 
@@ -177,6 +185,19 @@ def main() -> None:
                         "actual": actual.get((pid, week)) if played else None})
         return out
 
+    def fill_for(pid: str, pos: str) -> tuple[dict | None, str | None]:
+        """If this RB's team RB1 is ruled out / on IR, project him as the fill-in."""
+        b = bt.filter(pl.col("player_id") == pid)
+        if pos != "RB" or not b.height:
+            return None, None
+        b = b.row(0, named=True)
+        e1, t1 = status_of(b["rb1_id"])
+        if e1 not in ("out", "ir"):
+            return None, None
+        return ({"ppr": round(b["bts_ppr"], 1), "rb1": b["rb1"], "all_weeks": e1 == "ir"},
+                f"{b['rb1']} {t1.lower() if t1 else 'out'}: projected as the fill-in "
+                f"(about {b['bts_carries']:.0f} carries, {b['bts_ppr']:.1f} PPR)")
+
     players = []
     for pos in ["RB", "WR", "TE"]:
         for name in roster.get(pos, []):
@@ -185,15 +206,7 @@ def main() -> None:
                 continue
             pid = pid[0]
             effect, text = status_of(pid)
-            fill, fill_text = None, None
-            b = bt.filter(pl.col("player_id") == pid)
-            if pos == "RB" and b.height:
-                b = b.row(0, named=True)
-                e1, t1 = status_of(b["rb1_id"])
-                if e1 in ("out", "ir"):
-                    fill = {"ppr": round(b["bts_ppr"], 1), "rb1": b["rb1"], "all_weeks": e1 == "ir"}
-                    fill_text = (f"{b['rb1']} {t1.lower() if t1 else 'out'}: projected as the fill-in "
-                                 f"(about {b['bts_carries']:.0f} carries, {b['bts_ppr']:.1f} PPR)")
+            fill, fill_text = fill_for(pid, pos)
             team = proj.filter(pl.col("player_id") == pid)["team"][0]
             note = {"ir": "Injured reserve", "out": text, "q": text}.get(effect) if effect else None
             players.append({"player": name, "pos": pos, "team": team, "note": note, "status_text": text,
@@ -245,6 +258,48 @@ def main() -> None:
     assert "/*DATA*/{}" in html
     (REPORTS / "lineup_calendar.html").write_text(html.replace("/*DATA*/{}", blob), encoding="utf-8", newline="\n")
     (REPORTS / "lineup_data_latest.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
+
+    # ---- customizable app dataset: every recently active RB/WR/TE + all trusted backups
+    def compact(c):  # keep players.json small
+        if c is None:
+            return None
+        if c["kind"] == "out":
+            return ["out", c["tag"]]
+        return [c["opp"], c["home"], c["date"], c["pts"], c["tag"], int(c["played"]), c["actual"]]
+
+    uni = pl.concat(universe_info, how="diagonal_relaxed").unique("player_id")
+    names = dict(proj.select("player_id", "player").unique("player_id").rows())
+    teams = dict(proj.select("player_id", "team").unique("player_id").rows())
+    app_players = []
+    for r in uni.rows(named=True):
+        pid, pos = r["player_id"], r["pos"]
+        effect, text = status_of(pid)
+        fill, fill_text = fill_for(pid, pos)
+        w = cells(pid, effect, fill)
+        if not w:
+            continue
+        app_players.append({"id": pid, "n": names[pid], "p": pos, "t": teams[pid],
+                            "o": None if ros.get(pid) is None else round(ros[pid], 1),
+                            "r": round(r["rec_pg"] or 0, 2), "x3": round(r["xfp_last3"] or 0, 1),
+                            "xr": r["xfp_rise"], "s": text, "f": fill_text, "ir": effect == "ir",
+                            "w": [compact(c) for c in w]})
+    app_backups = []
+    for r in (bt.filter(pl.col("bts_index") >= 50, pl.col("games_with_rb1") >= 2)
+              .sort("bts_index", descending=True).rows(named=True)):
+        effect, text = status_of(r["player_id"])
+        st = nfl_status.get(r["player_id"])
+        active = st == "ACT" and effect not in ("out", "ir")
+        app_backups.append({"id": r["player_id"], "n": r["player"], "t": r["team"], "rb1": r["rb1"], "rb1_id": r["rb1_id"],
+                            "rank": r["backup_rank"], "idx": round(r["bts_index"], 1), "car": round(r["bts_carries"], 1),
+                            "ppr": round(r["bts_ppr"], 1), "now": round((r["share_with"] or 0) * r["rush_att_pg"], 1),
+                            "bcs": round(r["backup_carry_share"] or 0, 3),
+                            "o": None if ros.get(r["player_id"]) is None else round(ros[r["player_id"]], 1),
+                            "active": active,
+                            "status": "Active" if active else ("Injured reserve" if st == "RES" else (text or f"Not active ({st})"))})
+    app = {"meta": {**data["meta"], "weeks": week_rows}, "players": app_players, "backups": app_backups}
+    (REPORTS / "app").mkdir(exist_ok=True)
+    (REPORTS / "app" / "players.json").write_text(json.dumps(app, separators=(",", ":")), encoding="utf-8")
+    print(f"wrote reports/app/players.json ({len(app_players)} players, {len(app_backups)} backups)")
 
     # ---- console summary (also the basis for the commit message)
     cur = pl.DataFrame([{"player": p["player"], "pos": p["pos"], "week": week,

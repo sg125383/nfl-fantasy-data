@@ -1,0 +1,560 @@
+<title>Fantasy Lineup Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lineup tool anyone can point at their own league
+   IDEA a Swiss railway departures board: weeks are departures, players are lines, starting slots are lit
+   PICTURE the roster x week grid; setup tab is a plain timetable-style form; backups tab: trust bars, green = grab off waivers
+   COLOUR white ground, black ink, signal red for locks and injuries, green only for players available in your league
+   TYPE Archivo expanded 800 for title and numerals + Archivo text
+   LAYOUT tabs and title across the top with save status, then the active tab full width; phone: grid scrolls with pinned names, setup stacks */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0e0e0e,#f2f2f2);--grey:light-dark(#6b6b6b,#9a9a9a);--rule:light-dark(#d9d9d9,#2e2e2e);--soft:light-dark(#f3f3f3,#1a1a1a);--red:light-dark(#e4002b,#ff4d5e);--green:light-dark(#008a17,#0aac23);--greenbg:light-dark(#e6f4e8,#10291a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.tabs{display:flex;flex-wrap:wrap;border-bottom:2px solid var(--ink);margin-bottom:22px}
+.tabs a{font:700 15px Archivo,sans-serif;padding:12px 16px;min-height:44px;color:var(--grey);text-decoration:none;border:2px solid transparent;border-bottom:0;margin-bottom:-2px}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--ink);background:var(--bg)}
+.tabs a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.tabs .n{display:inline-block;min-width:1.6em;margin-left:6px;padding:0 5px;font-size:12px;background:var(--ink);color:var(--bg);text-align:center}
+.tabs .n.g{background:var(--green);color:#fff}
+header{border-top:8px solid var(--ink);padding-top:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800;font-stretch:112%;line-height:1.05;letter-spacing:-.02em;margin:0}
+.lede{margin:10px 0 0;font-size:17px;max-width:66ch}
+.stamp{font-size:13px;color:var(--grey);text-align:right;max-width:32ch;margin:0}
+.stamp b{display:block;color:var(--ink);font-size:15px}
+.example{margin:12px 0 0;font-size:14px;padding:8px 12px;border-left:4px solid var(--ink);background:var(--soft);max-width:66ch}
+.example a{color:var(--ink);font-weight:700}
+.scroll{overflow-x:auto;border-top:2px solid var(--ink)}
+table{border-collapse:separate;border-spacing:0;width:100%}
+#grid{min-width:880px}
+th,td{padding:0;text-align:left;vertical-align:top}
+#grid thead th{padding:12px 8px 10px;border-bottom:1px solid var(--rule);font-weight:400}
+thead .wk{font-size:28px;font-weight:800;font-stretch:112%;line-height:1;font-variant-numeric:tabular-nums}
+thead .dates{display:block;font-size:13px;color:var(--grey);margin-top:4px;white-space:nowrap}
+thead .po{display:block;font-size:13px;font-weight:700;margin-top:2px}
+th.name,td.name{position:sticky;left:0;background:var(--bg);z-index:1;padding:10px 14px 10px 0;width:190px}
+td.name b{display:block;font-weight:700;font-size:15px;line-height:1.2}
+td.name small{color:var(--grey);font-size:13px}
+.flag{color:var(--red);font-weight:700}
+tr.grp td{padding:16px 0 4px;font-size:13px;font-weight:700;color:var(--grey);border-top:2px solid var(--ink)}
+tr.grp:first-child td{border-top:0}
+tbody tr.p+tr.p td{border-top:1px solid var(--rule)}
+td.c{padding:5px}
+.cell{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 6px;padding:8px 10px;min-height:66px;border:1px solid var(--rule);background:var(--fill,var(--bg))}
+.cell .opp{font-size:14px;font-weight:600}
+.cell .pts{font-size:24px;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;grid-row:span 2;align-self:center;line-height:1}
+.cell .day{font-size:13px;color:var(--grey);white-space:nowrap}
+.cell .day.lock{color:var(--red);font-weight:700}
+.cell .slot{grid-column:1/-1;font-size:12px;font-weight:800;margin-top:2px}
+.cell .tag{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--red)}
+.cell.start{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cell.start .day{color:color-mix(in srgb,var(--bg) 70%,var(--ink))}
+.cell.start .day.lock,.cell.start .tag{color:#ff6b7a}
+.cell.bye,.cell.out{background:repeating-linear-gradient(135deg,var(--soft) 0 6px,var(--bg) 6px 12px);color:var(--grey);font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.cell.out{color:var(--red)}
+.cell.out small{font-weight:400;font-size:12px}
+td.ros{padding:10px 0 10px 14px;text-align:right;white-space:nowrap}
+td.ros b{font-size:22px;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;display:block;line-height:1.1}
+td.ros small{color:var(--grey);font-size:13px}
+.po-col{background:var(--soft)}
+tfoot td{padding:10px 5px;border-top:2px solid var(--ink);font-weight:800;font-stretch:112%;font-size:20px;font-variant-numeric:tabular-nums}
+tfoot td.name{font-size:15px;font-stretch:100%}
+.key{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px;font-size:14px;color:var(--grey)}
+.key i{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:6px;border:1px solid var(--rule)}
+.key .k-start{background:var(--ink);border-color:var(--ink)}
+.key .k-bye{background:repeating-linear-gradient(135deg,var(--soft) 0 4px,var(--bg) 4px 8px)}
+.key .k-lock{border:0;width:auto;height:auto;font-style:normal;color:var(--red);font-weight:700;margin-right:4px}
+.key .k-green{background:var(--greenbg);border-color:var(--green)}
+h2{font-size:28px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.1;margin:0 0 6px}
+h3{font-size:17px;margin:0 0 8px}
+.sub{color:var(--grey);margin:0 0 20px;max-width:72ch}
+.weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 24px;border-top:2px solid var(--ink)}
+.wkcard{padding:14px 0 16px;border-bottom:1px solid var(--rule)}
+.wkcard h3{margin:0 0 8px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.wkcard h3 span{color:var(--grey);font-weight:400}
+.wkcard ol{list-style:none;margin:0;padding:0}
+.wkcard li{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:6px;padding:3px 0;font-size:15px;align-items:baseline}
+.wkcard li .r{color:var(--grey);font-size:12px;font-weight:700}
+.wkcard li .v{font-variant-numeric:tabular-nums;font-weight:700}
+.wkcard li.tot{border-top:2px solid var(--ink);margin-top:4px;padding-top:5px;font-weight:800}
+.wkcard .bench{font-size:13px;color:var(--grey);margin:8px 0 0}
+.wv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 32px;border-top:2px solid var(--ink)}
+.wvweek{padding:14px 0 18px;border-bottom:1px solid var(--rule)}
+.wvweek h3{margin:0 0 2px;font-size:17px;font-weight:800;font-stretch:112%;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.wvweek h3 span{font-size:13px;color:var(--grey);font-weight:400;font-stretch:100%}
+.wvweek .bar{font-size:13px;color:var(--grey);margin:0 0 8px}
+.wvrow{display:grid;grid-template-columns:minmax(0,1fr) auto 4.4em;gap:4px 12px;padding:7px 0;border-top:1px solid var(--rule);align-items:center}
+.wvrow b{font-weight:700;font-size:15px}
+.wvrow small{display:block;color:var(--grey);font-size:13px}
+.wvrow .p{font-size:20px;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;text-align:right}
+.gap{font-size:13px;font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding:3px 6px}
+.gap.neg{color:var(--grey);font-weight:600}
+.gap.pos{background:var(--ink);color:var(--bg)}
+.gap small{display:block;font-weight:400;font-size:12px;color:inherit;opacity:.85}
+.up{color:var(--red);font-weight:700}
+.empty{padding:12px 0;color:var(--grey);font-size:14px}
+.tbl{border-top:2px solid var(--ink)}
+.tbl th{font-size:13px;color:var(--grey);font-weight:600;padding:10px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--rule);font-size:15px;vertical-align:middle}
+.tbl td.num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bk tr.off td{color:var(--grey)}
+.bk tr.avail td{background:var(--greenbg)}
+.bk tr.avail td:first-child{box-shadow:inset 4px 0 0 var(--green)}
+.pill{display:inline-block;font-size:12px;font-weight:800;padding:1px 7px;margin-left:6px;vertical-align:1px;background:var(--green);color:#fff}
+.own{display:inline-block;font-size:12px;font-weight:700;margin-left:6px;color:var(--red)}
+.ibar{display:grid;grid-template-columns:minmax(80px,1fr) 2.6em;gap:8px;align-items:center;min-width:150px}
+.ibar span{position:relative;height:12px;background:var(--soft)}
+.ibar span i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.ibar span::after{content:"";position:absolute;left:76.9%;top:-3px;bottom:-3px;border-left:2px solid var(--red)}
+.ibar b{text-align:right;font-variant-numeric:tabular-nums}
+tr.avail .ibar span i{background:var(--green)}
+tr.off .ibar span i{background:var(--grey)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:32px 48px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 40px;border-top:2px solid var(--ink);padding-top:18px}
+.notes h3{margin:0 0 4px;font-size:16px}
+.notes p{margin:0;font-size:15px;max-width:60ch}
+.notes ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+.fine{font-size:13px;color:var(--grey);margin:0}
+.btn{font:600 14px Archivo,sans-serif;background:var(--bg);color:var(--ink);border:2px solid var(--ink);padding:8px 14px;min-height:40px;cursor:pointer}
+.btn:hover{background:var(--soft)}
+.btn.dark{background:var(--ink);color:var(--bg)}
+.btn.sm{font-size:13px;padding:4px 10px;min-height:32px;border-width:1.5px}
+.btn.ghost{border-color:var(--rule);color:var(--grey)}
+.setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:32px 56px}
+.form{display:grid;gap:18px;border-top:2px solid var(--ink);padding-top:16px}
+.field{display:grid;grid-template-columns:11em minmax(0,1fr);gap:8px 16px;align-items:center}
+.field>label,.field>span{font-weight:600;font-size:15px}
+.field small{grid-column:2;color:var(--grey);font-size:13px;margin-top:-4px}
+input[type=text],input[type=number],input[type=search],select{font:16px Archivo,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--grey);padding:8px 10px;min-height:42px;width:100%;max-width:22em}
+input[type=number]{max-width:6em}
+.slots{display:flex;flex-wrap:wrap;gap:10px 16px}
+.slots label{display:flex;align-items:center;gap:6px;font-weight:600}
+.slots input{width:4.2em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--rule);padding:6px 10px;min-height:40px;cursor:pointer;font-size:14px}
+.chip input{width:18px;height:18px;margin:0}
+.chip:has(input:checked){border-color:var(--ink);background:var(--soft);font-weight:700}
+.roster{border-top:2px solid var(--ink);padding-top:16px}
+.rlist{list-style:none;margin:0 0 18px;padding:0}
+.rlist li{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
+.rlist .pos{font-weight:800;font-size:13px;color:var(--grey)}
+.rlist small{color:var(--grey);font-size:13px;margin-left:6px}
+.results{list-style:none;margin:8px 0 0;padding:0;max-width:34em}
+.results li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+.results small{color:var(--grey);font-size:13px;margin-left:6px}
+.overrides{font-size:14px;color:var(--grey)}
+.overrides li{margin:4px 0}
+.loading{padding:40px 0;color:var(--grey);font-size:17px}
+@media(max-width:860px){.setup{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){header{grid-template-columns:minmax(0,1fr)}.stamp{text-align:left}}
+@media(max-width:600px){th.name,td.name{width:132px;padding-right:8px}td.name b{font-size:14px}#grid{min-width:780px}.cell .pts{font-size:20px}.tbl{font-size:13px}.tbl th,.tbl td{padding:6px 4px}.field{grid-template-columns:minmax(0,1fr)}.field small{grid-column:1}}
+</style>
+
+<section class="band"><div class="wrap">
+  <nav class="tabs" aria-label="Views">
+    <a href="#lineup" data-tab="lineup">Lineup</a>
+    <a href="#waivers" data-tab="waivers">Waiver targets<span class="n" id="wvcount">0</span></a>
+    <a href="#backups" data-tab="backups">Trusted backups<span class="n g" id="bkcount">0</span></a>
+    <a href="#setup" data-tab="setup">League setup</a>
+  </nav>
+  <header>
+    <div>
+      <h1 id="title">Fantasy lineup planner</h1>
+      <p class="lede" id="lede">Loading this week's projections…</p>
+      <p class="example" id="example" hidden>This opened with an example team. Put in your own players, lineup slots and league size in <a href="#setup">League setup</a>; everything else updates to match.</p>
+    </div>
+    <p class="stamp" id="stamp"></p>
+  </header>
+</div></section>
+
+<div id="v-lineup">
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="scroll"><table id="grid"></table></div>
+  <div class="key">
+    <span><i class="k-start"></i>Starting, with slot</span>
+    <span><i></i>Bench (darker = more projected points)</span>
+    <span><i class="k-bye"></i>Bye or ruled out</span>
+    <span><i class="k-lock">Thu</i>Not a Sunday game: set your lineup early</span>
+  </div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Your lineup each week</h2>
+  <p class="sub" id="slotsub"></p>
+  <div class="weeks" id="weeks"></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap"><div class="notes" id="notes"></div></div></section>
+</div>
+
+<div id="v-waivers" hidden>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Best pickups each week</h2>
+  <p class="sub" id="wvsub"></p>
+  <div class="wv" id="wvweeks"></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2>Breakout watch</h2>
+    <p class="sub">Available players whose expected fantasy points (their workload) over the last 3 games are at least 3 above their earlier season average. Rising usage tends to come before rising points.</p>
+    <div class="scroll"><table class="tbl" id="risers"></table></div>
+  </div>
+  <div>
+    <h2>Bench upgrades</h2>
+    <p class="sub" id="benchsub"></p>
+    <div class="scroll"><table class="tbl" id="bench"></table></div>
+  </div>
+</div></section>
+</div>
+
+<div id="v-backups" hidden>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="bkh2">Trusted backup RBs</h2>
+  <p class="sub">The trust index is how many carries a team's RB2 would get if his RB1 sat, scaled so 100 equals a typical RB1 workload. It comes from his share of the team's backup carries, his workload compared with the RB1's, and how often the team runs. <b style="color:var(--green)">Green rows are likely available in your league.</b></p>
+  <div class="scroll"><table class="tbl bk" id="bktable"></table></div>
+  <div class="key"><span><i class="k-green"></i>Likely on waivers in your league</span><span>Mark a player Taken if he's rostered in your league; he'll drop off the waiver lists.</span></div>
+</div></section>
+</div>
+
+<div id="v-setup" hidden>
+<section class="band" style="padding-top:0"><div class="wrap setup">
+  <div>
+    <h2>League</h2>
+    <p class="sub">These settings drive every tab. Changes save automatically.</p>
+    <div class="form" id="form"></div>
+  </div>
+  <div>
+    <h2>Your roster</h2>
+    <p class="sub">Add every RB, WR and TE on your team; the planner picks the starters. QBs, kickers and defenses aren't projected.</p>
+    <div class="roster">
+      <ul class="rlist" id="rlist"></ul>
+      <label for="search" style="font-weight:600">Add a player</label>
+      <input type="search" id="search" placeholder="Type a name, e.g. Jeanty" autocomplete="off">
+      <ul class="results" id="results"></ul>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px">
+        <button class="btn ghost" id="reset-example">Load the example team</button>
+        <button class="btn ghost" id="clear-roster">Clear roster</button>
+      </div>
+    </div>
+    <h3 style="margin-top:32px">Players you've marked</h3>
+    <div class="overrides" id="overrides"></div>
+  </div>
+</div></section>
+</div>
+
+<section class="band" style="padding-top:0"><div class="wrap"><p class="fine" id="fine"></p></div></section>
+
+<script>
+{
+// ---------------------------------------------------------------- defaults
+const EXAMPLE_NAMES=['Chase Brown','Emmett Johnson','Ashton Jeanty','Ollie Gordon II','Josh Jacobs','Jadarian Price','Matthew Golden','Rashee Rice','Zay Flowers','Tyler Warren','T.J. Hockenson'];
+const BASE={name:'My league',teams:10,scoring:'PPR',slots:{RB:2,WR:2,TE:1,FLEX:1},flex:['RB','WR','TE'],bench:6,playoffs:[15,16,17],bkMin:90,roster:null,taken:[],avail:[],example:true};
+const LS='ffplanner.cfg.v1';
+const POS=['RB','WR','TE'];
+let D=null,cfg=null,tab='lineup',byId=new Map(),store={mode:'device',ref:null},saveTimer=null,saving=false,dirty=false;
+
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fmtDay=d=>{const t=new Date(d+'T12:00:00');return[DOW[t.getDay()],`${t.getMonth()+1}/${t.getDate()}`]};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const short=n=>n.replace(/ (II|III|IV|Jr\.|Sr\.)$/,'').split(' ').slice(-1)[0];
+const f1=x=>x.toFixed(1);
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const $=id=>document.getElementById(id);
+const clampInt=(v,lo,hi,d)=>{v=parseInt(v,10);return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
+
+function normalize(c){
+  const o={...BASE,...(c||{})};
+  o.slots={...BASE.slots,...(o.slots||{})};
+  for(const k of Object.keys(o.slots))o.slots[k]=clampInt(o.slots[k],0,6,BASE.slots[k]||0);
+  o.teams=clampInt(o.teams,4,20,10);o.bench=clampInt(o.bench,0,15,6);o.bkMin=clampInt(o.bkMin,50,130,90);
+  if(!['PPR','Half','Standard'].includes(o.scoring))o.scoring='PPR';
+  o.flex=(o.flex||[]).filter(p=>POS.includes(p));
+  for(const k of ['playoffs','taken','avail'])o[k]=Array.isArray(o[k])?o[k]:[];
+  o.name=String(o.name||'My league').slice(0,40);
+  return o;
+}
+function exampleRoster(){const ids=[];EXAMPLE_NAMES.forEach(n=>{const p=D.players.find(x=>x.n===n);if(p)ids.push(p.id)});return ids}
+
+// ---------------------------------------------------------------- saving
+function setSaveNote(){
+  const s={account:'Saved to your Claude account',device:'Saved in this browser',none:'Not saved (storage unavailable)'}[store.mode];
+  $('stamp').innerHTML=`<b>${esc(cfg.name)}</b>${esc(s)}.<br>Projections updated ${esc(D.meta.updated)}; injury report week ${D.meta.injury_week}${D.meta.injury_week<D.meta.week?` (week ${D.meta.week} report not out yet)`:''}.`;
+}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(cfg));return true}catch(e){return false}}
+function save(){
+  dirty=true;
+  if(!saveLocal()&&store.mode==='device')store.mode='none';
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{
+    if(store.mode!=='account'||saving)return;
+    saving=true;
+    try{await store.ref.set({cfg:JSON.stringify(cfg),v:1})}catch(e){store.mode='device'}
+    saving=false;setSaveNote();
+  },700);
+}
+async function connectAccount(){
+  try{
+    const c=window.claude;if(!c||!c.use)return;
+    const[db,user]=await Promise.all([c.use('db'),c.use('user')]);
+    if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    const ref=db.doc(`data/users/${id}/planner`);
+    let timedOut=false;const t=setTimeout(()=>{timedOut=true},10000);
+    const snap=await ref.get();clearTimeout(t);
+    if(timedOut)return;
+    store={mode:'account',ref};
+    if(snap.exists&&!dirty){
+      const v=snap.data();
+      if(v&&typeof v.cfg==='string'){try{cfg=normalize(JSON.parse(v.cfg));if(!cfg.roster)cfg.roster=exampleRoster();saveLocal();render()}catch(e){}}
+    }else{save()}
+    setSaveNote();
+  }catch(e){}
+}
+
+// ---------------------------------------------------------------- data helpers
+const K=()=>({PPR:0,Half:.5,Standard:1})[cfg.scoring];
+function cell(p,i){
+  const c=p.w[i];
+  if(c==null)return null;
+  if(c[0]==='out')return{kind:'out',tag:c[1]};
+  return{kind:'game',opp:c[0],home:c[1],date:c[2],pts:Math.max(0,c[3]-K()*p.r),tag:c[4],played:!!c[5],actual:c[6]};
+}
+const games=p=>p.w.map((_,i)=>cell(p,i)).filter(w=>w&&w.kind==='game');
+const ppg=p=>{const g=games(p);return g.length?g.reduce((a,w)=>a+w.pts,0)/g.length:0};
+const slotEntries=()=>Object.entries(cfg.slots).filter(([k,n])=>k!=='FLEX'&&n>0);
+function best(pool){
+  pool=[...pool].sort((a,b)=>b.pts-a.pts);
+  const slot=new Map(),lu=[],flexOk=new Set(cfg.flex);
+  slotEntries().forEach(([pos,n])=>pool.filter(x=>x.pos===pos).slice(0,n).forEach(x=>{slot.set(x.id,pos);lu.push([pos,x])}));
+  pool.filter(x=>!slot.has(x.id)&&flexOk.has(x.pos)).slice(0,cfg.slots.FLEX||0).forEach(x=>{slot.set(x.id,'FLEX');lu.push(['FLEX',x])});
+  return{slot,lu,total:lu.reduce((a,[,x])=>a+x.pts,0),bench:pool.filter(x=>!slot.has(x.id))};
+}
+const rosterPlayers=()=>cfg.roster.map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>POS.indexOf(a.p)-POS.indexOf(b.p)||ppg(b)-ppg(a));
+const weekPool=(rows,i)=>rows.map(r=>({id:r.id,pos:r.p,r,c:cell(r,i)})).filter(x=>x.c&&x.c.kind==='game').map(x=>({...x,pts:x.c.pts}));
+
+// Availability in your league: the other teams roster the most-rostered RB/WR/TE (by ESPN/Yahoo roster %),
+// as many as their RB/WR/TE starting spots plus about 3/4 of their bench. Your Taken/Available marks override it.
+function availability(){
+  const mine=new Set(cfg.roster);
+  const starters=Object.values(cfg.slots).reduce((a,b)=>a+b,0);
+  const per=starters+Math.round(cfg.bench*.75);
+  const n=Math.max(0,(cfg.teams-1)*per);
+  const ranked=D.players.filter(p=>!mine.has(p.id)).sort((a,b)=>(b.o||0)-(a.o||0));
+  const taken=new Set(ranked.slice(0,n).map(p=>p.id));
+  const cutoff=ranked[Math.max(0,n-1)]?ranked[Math.max(0,n-1)].o||0:0;
+  cfg.taken.forEach(id=>taken.add(id));cfg.avail.forEach(id=>taken.delete(id));
+  // No roster % (dropped out of this week's rankings, usually because he's hurt) = assume rostered.
+  const isAvail=(id,o)=>{
+    if(mine.has(id))return false;
+    if(cfg.avail.includes(id))return true;
+    if(cfg.taken.includes(id)||o==null)return false;
+    return byId.has(id)?!taken.has(id):o<cutoff;
+  };
+  return{isAvail,n,cutoff,per};
+}
+
+// ---------------------------------------------------------------- lineup tab
+function renderLineup(rows,L){
+  const W=D.meta.weeks,PO=new Set(cfg.playoffs);
+  const head=`<thead><tr><th class="name"></th>${W.map(([w,d])=>`<th class="${PO.has(w)?'po-col':''}"><span class="wk">${w}</span><span class="dates">${esc(d)}</span>${PO.has(w)?'<span class="po">Playoffs</span>':''}</th>`).join('')}<th style="text-align:right"><span class="dates">Rest of season</span><span class="dates">pts / game</span></th></tr></thead>`;
+  let body='',lastPos='';
+  rows.forEach(r=>{
+    if(r.p!==lastPos){lastPos=r.p;body+=`<tr class="grp"><td colspan="${W.length+2}">${{RB:'Running backs',WR:'Wide receivers',TE:'Tight ends'}[r.p]}</td></tr>`}
+    const cells=W.map((_,i)=>{
+      const w=cell(r,i),po=PO.has(W[i][0])?'po-col':'';
+      if(!w)return`<td class="c ${po}"><div class="cell bye">BYE</div></td>`;
+      if(w.kind==='out')return`<td class="c ${po}"><div class="cell out">OUT<small>${esc(w.tag)}</small></div></td>`;
+      const[d,md]=fmtDay(w.date),lock=d!=='Sun',s=L[i].slot.get(r.id);
+      const shade=Math.round(Math.max(0,Math.min(1,(w.pts-4)/18))*38);
+      const fill=s?'':`style="--fill:color-mix(in srgb,var(--ink) ${shade}%,var(--bg))"`;
+      const dk=!s&&shade>30?' style="color:var(--bg)"':'';
+      const tag=w.played?`Played: ${w.actual==null?'final pending':f1(w.actual)+' PPR'}`:(w.tag||'');
+      return`<td class="c ${po}"><div class="cell${s?' start':''}" ${fill}><span class="opp"${dk}>${w.home?'vs ':'@'}${esc(w.opp)}</span><span class="pts"${dk}>${f1(w.pts)}</span><span class="day${lock?' lock':''}">${d} ${md}</span>${s?`<span class="slot">${s}</span>`:''}${tag?`<span class="tag">${esc(tag)}</span>`:''}</div></td>`;
+    }).join('');
+    const g=games(r),note=r.ir?'Injured reserve':(r.s&&!r.s.startsWith('Week')?r.s:'');
+    body+=`<tr class="p"><td class="name"><b>${esc(r.n)}</b><small>${esc(r.p)} · ${esc(r.t)}${note?` · <span class="flag">${esc(note)}</span>`:''}</small></td>${cells}<td class="ros"><b>${g.length?f1(ppg(r)):'–'}</b><small>${g.length} games</small></td></tr>`;
+  });
+  if(!rows.length)body=`<tr><td class="empty" colspan="${W.length+2}">Your roster is empty. Add players in <a href="#setup">League setup</a>.</td></tr>`;
+  const tot=L.reduce((a,l)=>a+l.total,0);
+  const foot=rows.length?`<tfoot><tr><td class="name">Lineup total</td>${L.map((l,i)=>`<td class="${PO.has(W[i][0])?'po-col':''}">${f1(l.total)}</td>`).join('')}<td style="text-align:right">${tot.toFixed(0)}</td></tr></tfoot>`:'';
+  $('grid').innerHTML=head+`<tbody>${body}</tbody>`+foot;
+  $('weeks').innerHTML=W.map(([w,d],i)=>{
+    const l=L[i];
+    const li=l.lu.map(([s,x])=>`<li><span class="r">${s}</span><span>${esc(x.r.n)}</span><span class="v">${f1(x.pts)}</span></li>`).join('');
+    const bench=l.bench.map(x=>`${short(x.r.n)} ${f1(x.pts)}`).join(', ');
+    const off=rows.filter(r=>{const c=cell(r,i);return!c||c.kind==='out'}).map(r=>short(r.n)+(cell(r,i)?' (out)':''));
+    return`<div class="wkcard"><h3>Week ${w}<span>${esc(d)}${PO.has(w)?' · playoffs':''}</span></h3><ol>${li}<li class="tot"><span></span><span>Total</span><span class="v">${f1(l.total)}</span></li></ol><p class="bench">Bench: ${esc(bench)||'none'}${off.length?`<br>Bye or out: ${esc(off.join(', '))}`:''}</p></div>`;
+  }).join('');
+  $('slotsub').textContent=`${slotEntries().map(([p,n])=>`${n} ${p}`).join(', ')}${cfg.slots.FLEX?`, ${cfg.slots.FLEX} FLEX (${cfg.flex.join('/')||'none'})`:''}, filled to get the most projected ${cfg.scoring==='PPR'?'PPR':cfg.scoring==='Half'?'half-PPR':'standard'} points.`;
+  const notes=[];
+  const totals=L.map(l=>l.total);
+  if(rows.length&&totals.length>1){
+    const minI=totals.indexOf(Math.min(...totals)),avgO=totals.filter((_,i)=>i!==minI).reduce((a,b)=>a+b,0)/(totals.length-1);
+    const byes=rows.filter(r=>!cell(r,minI)).map(r=>r.n);
+    if(avgO-totals[minI]>3)notes.push(`<div><h3>Week ${W[minI][0]} is your thinnest week</h3><p>It's projected about ${f1(avgO-totals[minI])} points below your other weeks${byes.length?`, with ${esc(list(byes))} on bye`:''}.</p></div>`);
+  }
+  const inj=rows.filter(r=>r.s||r.ir);
+  if(inj.length)notes.push(`<div><h3>Injury report</h3><ul>${inj.map(r=>`<li><b>${esc(r.n)}</b>: ${esc(r.ir?'Injured reserve':r.s)}</li>`).join('')}</ul></div>`);
+  const fills=rows.filter(r=>r.f);
+  if(fills.length)notes.push(`<div><h3>Backups stepping in</h3><ul>${fills.map(r=>`<li><b>${esc(r.n)}</b>: ${esc(r.f)}</li>`).join('')}</ul></div>`);
+  const cur=L[0],lastIn=cur&&cur.lu.filter(([s])=>s==='FLEX').map(([,x])=>x)[0],firstOut=cur&&cur.bench.filter(x=>cfg.flex.includes(x.pos))[0];
+  if(lastIn&&firstOut&&lastIn.pts-firstOut.pts<1)notes.push(`<div><h3>Coin flip at FLEX in week ${W[0][0]}</h3><p>${esc(lastIn.r.n)} (${f1(lastIn.pts)}) and ${esc(firstOut.r.n)} (${f1(firstOut.pts)}) are within a point. Go with whoever has the cleaner injury report.</p></div>`);
+  notes.push(`<div><h3>Treat close numbers as ties</h3><p>Each position has its own regression, trained on 2018 to last week. This season it has missed by about ${Object.entries(D.meta.mae).map(([p,v])=>`${f1(v)} points for ${p}s`).join(', ')} per game, so a 1–2 point gap is a coin flip.</p></div>`);
+  $('notes').innerHTML=notes.join('');
+}
+
+// ---------------------------------------------------------------- waivers tab
+function renderWaivers(rows,L,av){
+  const W=D.meta.weeks,PO=new Set(cfg.playoffs);
+  const pool=D.players.filter(p=>!p.ir&&av.isAvail(p.id,p.o)&&games(p).some(g=>g.pts>=5));
+  let hits=0;const best1=[];
+  $('wvweeks').innerHTML=W.map(([w,d],i)=>{
+    const base=weekPool(rows,i),l=L[i];
+    const lst=pool.map(c=>{const g=cell(c,i);if(!g||g.kind!=='game')return null;
+      const me={id:'_w',pos:c.p,pts:g.pts},nb=best([...base,me]),gain=nb.total-l.total;
+      let vs;if(gain>1e-9){const gone=l.lu.find(([,x])=>!nb.slot.has(x.id));vs=gone?gone[1]:null}
+      else vs=l.lu.filter(([s])=>s===c.p||(s==='FLEX'&&cfg.flex.includes(c.p))).map(([,x])=>x).sort((a,b)=>a.pts-b.pts)[0];
+      if(!vs&&gain<=1e-9)return null;
+      return{c,g,gain,gap:gain>1e-9?gain:g.pts-vs.pts,vs};}).filter(Boolean).sort((a,b)=>b.gap-a.gap);
+    const win=lst.filter(x=>x.gain>1e-9);hits+=win.length;if(lst[0])best1.push({x:lst[0],w});
+    const weakest=[...l.lu].sort((a,b)=>a[1].pts-b[1].pts)[0];
+    const rowsH=lst.slice(0,Math.max(5,win.length)).map(x=>{
+      const[dd,md]=fmtDay(x.g.date),rise=(x.c.xr||0)>=3;
+      const gapH=x.gain>1e-9?`<span class="gap pos">+${f1(x.gain)}<small>${x.vs?`starts over ${esc(short(x.vs.r.n))}`:'fills an empty slot'}</small></span>`:`<span class="gap neg">${f1(x.gap)}<small>vs ${esc(short(x.vs.r.n))}</small></span>`;
+      return`<div class="wvrow"><div><b>${esc(x.c.n)}</b> <button class="btn sm ghost" data-take="${esc(x.c.id)}">Taken</button><small>${esc(x.c.p)} · ${esc(x.c.t)} ${x.g.home?'vs':'@'} ${esc(x.g.opp)} · <span class="${dd!=='Sun'?'flag':''}">${dd} ${md}</span> · ${x.c.o==null?'unranked':x.c.o+'% rostered'}${rise?' · <span class="up">rising</span>':''}${x.c.s?` · <span class="flag">${esc(x.c.s)}</span>`:''}</small></div>${gapH}<span class="p">${f1(x.g.pts)}</span></div>`;
+    }).join('');
+    return`<div class="wvweek"><h3>Week ${w}<span>${esc(d)}${PO.has(w)?' · playoffs':''}</span></h3><p class="bar">${win.length?`<span class="up">${win.length} pickup${win.length>1?'s':''} would start.</span>`:'No pickup beats your starters.'}${weakest?` Weakest starter: ${esc(weakest[1].r.n)} (${weakest[0]}) ${f1(weakest[1].pts)}`:''}</p>${rowsH||'<p class="empty">No available players with a game this week.</p>'}</div>`;
+  }).join('');
+  $('wvcount').textContent=hits;
+  $('wvsub').textContent=`About ${av.n} RB/WR/TE are rostered by the other ${cfg.teams-1} teams in a league like yours, so players under roughly ${f1(av.cutoff)}% rostered on ESPN/Yahoo should be available. Each one is added to your roster and your lineup is re-optimized: black means he'd start and raise your total, grey shows how far short he falls. Players with no roster % (usually injured) are treated as rostered. Mark anyone already taken in your league.`;
+  const risers=pool.filter(c=>(c.xr||0)>=3).sort((a,b)=>b.xr-a.xr).slice(0,12);
+  $('risers').innerHTML=`<thead><tr><th>Player</th><th>Pos</th><th class="num">Rostered</th><th class="num">xFP last 3</th><th class="num">Change</th><th class="num">Proj / g</th></tr></thead><tbody>${risers.map(c=>`<tr><td><b>${esc(c.n)}</b> <small style="color:var(--grey)">${esc(c.t)}</small></td><td>${esc(c.p)}</td><td class="num">${c.o==null?'–':c.o+'%'}</td><td class="num">${f1(c.x3)}</td><td class="num up">+${f1(c.xr)}</td><td class="num">${f1(ppg(c))}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No risers available this week.</td></tr>'}</tbody>`;
+  const mine=rows.map(r=>({r,v:ppg(r)})).filter(x=>x.v>0).sort((a,b)=>a.v-b.v)[0];
+  const ups=mine?pool.map(c=>({c,v:ppg(c)})).filter(x=>x.v>mine.v).sort((a,b)=>b.v-a.v).slice(0,10):[];
+  $('benchsub').textContent=mine?`Available players projected for more points per game the rest of the way than ${mine.r.n}, your lowest-projected player (${f1(mine.v)} a game).`:'Add players to your roster to see bench upgrades.';
+  $('bench').innerHTML=mine?`<thead><tr><th>Player</th><th>Pos</th><th class="num">Rostered</th><th class="num">Proj / g</th><th class="num">vs ${esc(short(mine.r.n))}</th></tr></thead><tbody>${ups.map(x=>`<tr><td><b>${esc(x.c.n)}</b> <small style="color:var(--grey)">${esc(x.c.t)}</small></td><td>${esc(x.c.p)}</td><td class="num">${x.c.o==null?'–':x.c.o+'%'}</td><td class="num">${f1(x.v)}</td><td class="num">+${f1(x.v-mine.v)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">None this week.</td></tr>'}</tbody>`:'';
+  return{hits,best1};
+}
+
+// ---------------------------------------------------------------- backups tab
+function renderBackups(av){
+  const mine=new Set(cfg.roster);
+  const rows=D.backups.filter(b=>b.rank===2&&b.idx>cfg.bkMin);
+  const act=rows.filter(b=>b.active),off=rows.filter(b=>!b.active);
+  const isAv=b=>b.active&&av.isAvail(b.id,b.o);
+  const row=b=>{
+    const a=isAv(b),own=mine.has(b.id)?'<span class="own">on your team</span>':mine.has(b.rb1_id)?'<span class="own">your handcuff</span>':'';
+    return`<tr class="${b.active?'':'off'} ${a?'avail':''}"><td><b>${esc(b.n)}</b>${a?'<span class="pill">On waivers</span>':''}${own}<br><small style="color:var(--grey)">${esc(b.t)} · behind ${esc(b.rb1)}</small></td>
+      <td><div class="ibar"><span><i style="width:${Math.min(100,b.idx/130*100)}%"></i></span><b>${b.idx.toFixed(0)}</b></div></td>
+      <td class="num">${f1(b.now)} → <b>${f1(b.car)}</b></td><td class="num">${f1(Math.max(0,b.ppr))}</td><td class="num">${Math.round(b.bcs*100)}%</td>
+      <td class="num">${b.o==null?'–':b.o.toFixed(0)+'%'}</td><td>${b.active?'Active':`<span class="flag">${esc(b.status)}</span>`}</td>
+      <td>${a?`<button class="btn sm ghost" data-take="${esc(b.id)}">Taken</button>`:''}</td></tr>`;
+  };
+  $('bktable').innerHTML=`<thead><tr><th>Backup</th><th>Trust index <span style="color:var(--red)">|</span> = 100</th><th class="num">Carries now → if RB1 sits</th><th class="num">PPR if RB1 sits</th><th class="num">Share of backup carries</th><th class="num">Rostered (ESPN/Yahoo)</th><th>NFL status</th><th></th></tr></thead>
+    <tbody>${act.map(row).join('')||'<tr><td colspan="8" class="empty">No active RB2s above this trust index.</td></tr>'}${off.length?`<tr><td colspan="8" style="padding-top:18px;font-size:13px;color:var(--grey)">Not currently active</td></tr>${off.map(row).join('')}`:''}</tbody>`;
+  $('bkh2').textContent=`RB2s with a trust index above ${cfg.bkMin}`;
+  const avail=act.filter(isAv);
+  $('bkcount').textContent=avail.length;
+  return{act,avail,hc:act.filter(b=>mine.has(b.rb1_id))};
+}
+
+// ---------------------------------------------------------------- setup tab
+function renderSetup(av){
+  const W=D.meta.weeks;
+  $('form').innerHTML=`
+    <div class="field"><label for="f-name">League name</label><input type="text" id="f-name" maxlength="40" value="${esc(cfg.name)}"></div>
+    <div class="field"><label for="f-teams">Teams</label><select id="f-teams">${[6,8,10,12,14,16,18,20].map(n=>`<option ${n===cfg.teams?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="field"><label for="f-scoring">Scoring</label><select id="f-scoring">${[['PPR','Full PPR'],['Half','Half PPR'],['Standard','Standard (no PPR)']].map(([v,t])=>`<option value="${v}" ${v===cfg.scoring?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="field"><span>Starting slots</span><div class="slots">${['RB','WR','TE','FLEX'].map(k=>`<label>${k}<input type="number" min="0" max="6" data-slot="${k}" value="${cfg.slots[k]||0}"></label>`).join('')}</div></div>
+    <div class="field"><span>FLEX can be</span><div class="chips">${POS.map(p=>`<label class="chip"><input type="checkbox" data-flex="${p}" ${cfg.flex.includes(p)?'checked':''}>${p}</label>`).join('')}</div></div>
+    <div class="field"><label for="f-bench">Bench spots</label><input type="number" id="f-bench" min="0" max="15" value="${cfg.bench}"><small>Used with league size to estimate who's on waivers.</small></div>
+    <div class="field"><span>Fantasy playoffs</span><div class="chips">${W.map(([w])=>`<label class="chip"><input type="checkbox" data-po="${w}" ${cfg.playoffs.includes(w)?'checked':''}>Week ${w}</label>`).join('')}</div></div>
+    <div class="field"><label for="f-bk">Trusted backups shown</label><select id="f-bk">${[60,70,80,90,100,110].map(n=>`<option value="${n}" ${n===cfg.bkMin?'selected':''}>Trust index above ${n}</option>`).join('')}</select></div>
+    <div class="field"><span>Waiver estimate</span><span style="font-weight:400;color:var(--grey)">The other ${cfg.teams-1} teams roster about ${av.n} RB/WR/TE (${av.per} each), so players under about ${f1(av.cutoff)}% rostered on ESPN/Yahoo count as available.</span></div>`;
+  const rows=rosterPlayers();
+  $('rlist').innerHTML=rows.map(p=>`<li><span class="pos">${p.p}</span><span><b>${esc(p.n)}</b><small>${esc(p.t)} · ${f1(ppg(p))} proj/g${p.ir?' · IR':''}</small></span><button class="btn sm" data-remove="${esc(p.id)}">Remove</button></li>`).join('')||'<li class="empty">No players yet. Search below to add your RBs, WRs and TEs.</li>';
+  renderResults();
+  const marks=[...cfg.taken.map(id=>[id,'taken']),...cfg.avail.map(id=>[id,'available'])];
+  const nameOf=id=>(byId.get(id)||D.backups.find(b=>b.id===id)||{n:id}).n;
+  $('overrides').innerHTML=marks.length?`<ul>${marks.map(([id,k])=>`<li>${esc(nameOf(id))}: marked ${k} <button class="btn sm ghost" data-unmark="${esc(id)}">Undo</button></li>`).join('')}</ul>`:'<p>None. Use the Taken buttons on the waiver and backup tabs to hide players already rostered in your league.</p>';
+}
+function renderResults(){
+  const q=$('search').value.trim().toLowerCase();
+  const mine=new Set(cfg.roster);
+  const hits=q.length<2?[]:D.players.filter(p=>!mine.has(p.id)&&p.n.toLowerCase().includes(q)).sort((a,b)=>(b.o||0)-(a.o||0)).slice(0,8);
+  $('results').innerHTML=q.length<2?'':hits.map(p=>`<li><span><b>${esc(p.n)}</b><small>${p.p} · ${esc(p.t)} · ${f1(ppg(p))} proj/g</small></span><button class="btn sm dark" data-add="${esc(p.id)}">Add</button></li>`).join('')||'<li class="empty">No RB, WR or TE by that name has played recently.</li>';
+}
+
+// ---------------------------------------------------------------- render + events
+function render(){
+  const rows=rosterPlayers(),W=D.meta.weeks;
+  const L=W.map((_,i)=>best(weekPool(rows,i)));
+  const av=availability();
+  renderLineup(rows,L);
+  const wv=renderWaivers(rows,L,av);
+  const bk=renderBackups(av);
+  renderSetup(av);
+  const range=`weeks ${W[0][0]}–${W.at(-1)[0]}`;
+  const later=L.slice(1),cnt=new Map();later.forEach(l=>l.lu.forEach(([,x])=>cnt.set(x.r.n,(cnt.get(x.r.n)||0)+1)));
+  const core=[...cnt].filter(([,n])=>later.length&&n===later.length).map(([p])=>short(p));
+  const start=L[0]?L[0].lu.map(([,x])=>short(x.r.n)):[];
+  let close=null;wv.best1.forEach(b=>{if(!close||b.x.gap>close.x.gap)close=b});
+  const lede={
+    lineup:rows.length?`<b>Week ${W[0][0]}: start ${esc(list(start))}.</b>${core.length?` From week ${W[0][0]+1} your core is ${esc(list(core))}.`:''}`:'<b>Add your players in League setup to see your lineup.</b>',
+    waivers:wv.hits?`<b>${wv.hits} waiver pickup${wv.hits>1?'s':''} would crack your lineup.</b> They're marked in black below, with the starter each one replaces.`:`<b>No available player is projected to beat one of your starters.</b>${close?` The closest is ${esc(close.x.c.n)} in week ${close.w}, ${f1(-close.x.gap)} points short.`:''} Watch the breakout list, since rising usage is how that changes.`,
+    backups:`<b>${bk.avail.length} of ${bk.act.length} trusted backups are likely available in your league</b>, highlighted in green.${bk.avail.length?` Best available: ${esc(list(bk.avail.slice(0,3).map(b=>`${b.n} (${b.t}, ${b.idx.toFixed(0)})`)))}.`:''}${bk.hc.length?` Handcuffs to your starters: ${esc(list(bk.hc.map(b=>`${b.n} behind ${short(b.rb1)}`)))}.`:''}`,
+    setup:`<b>${cfg.teams} teams, ${cfg.scoring==='PPR'?'full PPR':cfg.scoring==='Half'?'half PPR':'standard scoring'}, ${slotEntries().map(([p,n])=>`${n} ${p}`).join(', ')}${cfg.slots.FLEX?` + ${cfg.slots.FLEX} FLEX`:''}.</b> Your roster has ${rows.length} player${rows.length===1?'':'s'}.`,
+  }[tab];
+  $('title').textContent={lineup:`Lineup, ${range}`,waivers:`Waiver targets, ${range}`,backups:`Trusted backup RBs`,setup:`League setup`}[tab];
+  $('lede').innerHTML=lede;
+  $('example').hidden=!(cfg.example&&tab!=='setup');
+  setSaveNote();
+  $('fine').textContent=`Projections: per-position regressions on nflverse data (2018 on), through week ${D.meta.stats_through}. Players ruled Out, Doubtful or on injured reserve get no projection that week; Questionable players are flagged; a backup whose RB1 is ruled out is projected as the fill-in. Half-PPR and standard points subtract each player's recent receptions per game. Roster % from FantasyPros (ESPN/Yahoo), ${D.meta.roster_pct_date}. Data refreshes Wednesday evening and Saturday morning.`;
+}
+function change(fn){fn();cfg.example=false;save();render()}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.add)change(()=>{if(!cfg.roster.includes(b.dataset.add))cfg.roster.push(b.dataset.add);$('search').value=''});
+  else if(b.dataset.remove)change(()=>{cfg.roster=cfg.roster.filter(id=>id!==b.dataset.remove)});
+  else if(b.dataset.take)change(()=>{cfg.avail=cfg.avail.filter(id=>id!==b.dataset.take);if(!cfg.taken.includes(b.dataset.take))cfg.taken.push(b.dataset.take)});
+  else if(b.dataset.unmark)change(()=>{cfg.taken=cfg.taken.filter(id=>id!==b.dataset.unmark);cfg.avail=cfg.avail.filter(id=>id!==b.dataset.unmark)});
+  else if(b.id==='reset-example')change(()=>{cfg.roster=exampleRoster()});
+  else if(b.id==='clear-roster')change(()=>{cfg.roster=[]});
+});
+$('form').addEventListener('change',e=>{
+  const t=e.target;
+  change(()=>{
+    if(t.id==='f-name')cfg.name=t.value.trim().slice(0,40)||'My league';
+    else if(t.id==='f-teams')cfg.teams=clampInt(t.value,4,20,10);
+    else if(t.id==='f-scoring')cfg.scoring=t.value;
+    else if(t.id==='f-bench')cfg.bench=clampInt(t.value,0,15,6);
+    else if(t.id==='f-bk')cfg.bkMin=clampInt(t.value,50,130,90);
+    else if(t.dataset.slot)cfg.slots[t.dataset.slot]=clampInt(t.value,0,6,0);
+    else if(t.dataset.flex)cfg.flex=POS.filter(p=>document.querySelector(`[data-flex="${p}"]`).checked);
+    else if(t.dataset.po)cfg.playoffs=[...document.querySelectorAll('[data-po]')].filter(x=>x.checked).map(x=>+x.dataset.po);
+  });
+});
+$('search').addEventListener('input',renderResults);
+$('search').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=document.querySelector('#results [data-add]');if(b)b.click()}});
+function route(){
+  tab={'#waivers':'waivers','#backups':'backups','#setup':'setup'}[location.hash]||'lineup';
+  ['lineup','waivers','backups','setup'].forEach(t=>$('v-'+t).hidden=tab!==t);
+  document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.tab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(D)render();
+}
+window.addEventListener('hashchange',route);
+
+fetch('players.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{
+  D=data;byId=new Map(D.players.map(p=>[p.id,p]));
+  let local=null;try{local=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
+  cfg=normalize(local);
+  if(!cfg.roster)cfg.roster=exampleRoster();
+  route();
+  connectAccount();
+}).catch(()=>{$('lede').textContent='The projections file could not be loaded. Reload the page to try again.'});
+route();
+}
+</script>

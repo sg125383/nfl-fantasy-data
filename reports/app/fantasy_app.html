@@ -202,7 +202,7 @@ input[type=number]{max-width:6em}
 
 <div id="v-waivers" hidden>
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Best pickups each week</h2>
+  <h2 id="wvh2">Best pickups this week</h2>
   <p class="sub" id="wvsub"></p>
   <div class="wv" id="wvweeks"></div>
 </div></section>
@@ -429,10 +429,12 @@ function renderWaivers(rows,L,av){
       else vs=l.lu.filter(([s])=>s===c.p||(s==='FLEX'&&cfg.flex.includes(c.p))).map(([,x])=>x).sort((a,b)=>a.pts-b.pts)[0];
       if(!vs&&gain<=1e-9)return null;
       return{c,g,gain,gap:gain>1e-9?gain:g.pts-vs.pts,vs};}).filter(Boolean).sort((a,b)=>b.gap-a.gap);
-    const win=lst.filter(x=>x.gain>1e-9);hits+=win.length;if(lst[0])best1.push({x:lst[0],w});
+    const win=lst.filter(x=>x.gain>1e-9);if(lst[0])best1.push({x:lst[0],w});
     win.forEach(x=>wins.push({...x,w}));
+    if(i>0)return'';  // later weeks feed the Lineup-tab box; only the upcoming week is shown here
+    hits=win.length;
     const weakest=[...l.lu].sort((a,b)=>a[1].pts-b[1].pts)[0];
-    const rowsH=lst.slice(0,Math.max(5,win.length)).map(x=>{
+    const rowsH=lst.slice(0,Math.max(10,win.length)).map(x=>{
       const[dd,md]=fmtDay(x.g.date),rise=(x.c.xr||0)>=3;
       const gapH=x.gain>1e-9?`<span class="gap pos">+${f1(x.gain)}<small>${x.vs?`starts over ${esc(short(x.vs.r.n))}`:'fills an empty slot'}</small></span>`:`<span class="gap neg">${f1(x.gap)}<small>vs ${esc(short(x.vs.r.n))}</small></span>`;
       return`<div class="wvrow"><div><b>${esc(x.c.n)}</b> <button class="btn sm ghost" data-take="${esc(x.c.id)}">Taken</button><small>${esc(x.c.p)} · ${esc(x.c.t)} ${x.g.home?'vs':'@'} ${esc(x.g.opp)} · <span class="${dd!=='Sun'?'flag':''}">${dd} ${md}</span> · ${x.c.o==null?'unranked':x.c.o+'% rostered'}${rise?' · <span class="up">rising</span>':''}${x.c.s?` · <span class="flag">${esc(x.c.s)}</span>`:''}</small></div>${gapH}<span class="p">${f1(x.g.pts)}</span></div>`;
@@ -440,6 +442,7 @@ function renderWaivers(rows,L,av){
     return`<div class="wvweek"><h3>Week ${w}<span>${esc(d)}${PO.has(w)?' · playoffs':''}</span></h3><p class="bar">${win.length?`<span class="up">${win.length} pickup${win.length>1?'s':''} would start.</span>`:'No pickup beats your starters.'}${weakest?` Weakest starter: ${esc(weakest[1].r.n)} (${weakest[0]}) ${f1(weakest[1].pts)}`:''}</p>${rowsH||'<p class="empty">No available players with a game this week.</p>'}</div>`;
   }).join('');
   $('wvcount').textContent=hits;
+  $('wvh2').textContent=`Best pickups for week ${W[0][0]}`;
   $('wvsub').textContent=`About ${av.n} RB/WR/TE are rostered by the other ${cfg.teams-1} teams in a league like yours, so players under roughly ${f1(av.cutoff)}% rostered on ESPN/Yahoo should be available. Each one is added to your roster and your lineup is re-optimized: black means he'd start and raise your total, grey shows how far short he falls. Players with no roster % (usually injured) are treated as rostered. Mark anyone already taken in your league.`;
   const risers=pool.filter(c=>(c.xr||0)>=3).sort((a,b)=>b.xr-a.xr).slice(0,12);
   $('risers').innerHTML=`<thead><tr><th>Player</th><th>Pos</th><th class="num">Rostered</th><th class="num">xFP last 3</th><th class="num">Change</th><th class="num">Proj / g</th></tr></thead><tbody>${risers.map(c=>`<tr><td><b>${esc(c.n)}</b> <small style="color:var(--grey)">${esc(c.t)}</small></td><td>${esc(c.p)}</td><td class="num">${c.o==null?'–':c.o+'%'}</td><td class="num">${f1(c.x3)}</td><td class="num up">+${f1(c.xr)}</td><td class="num">${f1(ppg(c))}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No risers available this week.</td></tr>'}</tbody>`;
@@ -535,10 +538,10 @@ function render(){
   const later=L.slice(1),cnt=new Map();later.forEach(l=>l.lu.forEach(([,x])=>cnt.set(x.r.n,(cnt.get(x.r.n)||0)+1)));
   const core=[...cnt].filter(([,n])=>later.length&&n===later.length).map(([p])=>short(p));
   const start=L[0]?L[0].lu.map(([,x])=>short(x.r.n)):[];
-  let close=null;wv.best1.forEach(b=>{if(!close||b.x.gap>close.x.gap)close=b});
+  const close=wv.best1.find(b=>b.w===W[0][0]);
   const lede={
     lineup:rows.length?`<b>Week ${W[0][0]}: start ${esc(list(start))}.</b>${core.length?` From week ${W[0][0]+1} your core is ${esc(list(core))}.`:''}`:'<b>Add your players in League setup to see your lineup.</b>',
-    waivers:wv.hits?`<b>${wv.hits} waiver pickup${wv.hits>1?'s':''} would crack your lineup.</b> They're marked in black below, with the starter each one replaces.`:`<b>No available player is projected to beat one of your starters.</b>${close?` The closest is ${esc(close.x.c.n)} in week ${close.w}, ${f1(-close.x.gap)} points short.`:''} Watch the breakout list, since rising usage is how that changes.`,
+    waivers:wv.hits?`<b>${wv.hits} waiver pickup${wv.hits>1?'s':''} would crack your week ${W[0][0]} lineup.</b> They're marked in black below, with the starter each one replaces.`:`<b>No available player is projected to beat one of your starters in week ${W[0][0]}.</b>${close?` The closest is ${esc(close.x.c.n)}, ${f1(-close.x.gap)} points short.`:''} Watch the breakout list, since rising usage is how that changes.`,
     backups:`<b>${bk.avail.length} of ${bk.act.length} trusted backups are likely available in your league</b>, highlighted in green.${bk.avail.length?` Best available: ${esc(list(bk.avail.slice(0,3).map(b=>`${b.n} (${b.t}, ${b.idx.toFixed(0)})`)))}.`:''}${bk.hc.length?` Handcuffs to your starters: ${esc(list(bk.hc.map(b=>`${b.n} behind ${short(b.rb1)}`)))}.`:''}`,
     setup:`<b>${cfg.teams} teams, ${cfg.scoring==='PPR'?'full PPR':cfg.scoring==='Half'?'half PPR':'standard scoring'}, ${slotEntries().map(([p,n])=>`${n} ${p}`).join(', ')}${cfg.slots.FLEX?` + ${cfg.slots.FLEX} FLEX`:''}.</b> Your roster has ${rows.length} player${rows.length===1?'':'s'}.`,
   }[tab];
@@ -546,7 +549,7 @@ function render(){
   $('lede').innerHTML=lede;
   $('example').hidden=!(cfg.example&&tab!=='setup');
   setSaveNote();
-  $('fine').textContent=`Projections: per-position regressions on nflverse data (2018 on), through week ${D.meta.stats_through}. Players ruled Out, Doubtful or on injured reserve get no projection that week; Questionable players are flagged; a backup whose RB1 is ruled out is projected as the fill-in. Half-PPR and standard points subtract each player's recent receptions per game. Roster % from FantasyPros (ESPN/Yahoo), ${D.meta.roster_pct_date}. Data refreshes Wednesday evening and Saturday morning.`;
+  $('fine').textContent=`Projections: per-position regressions on nflverse data (2018 on), through week ${D.meta.stats_through}. Players ruled Out, Doubtful or on injured reserve get no projection that week; Questionable players are flagged; a backup whose RB1 is ruled out is projected as the fill-in. Half-PPR and standard points subtract each player's recent receptions per game. Roster % from FantasyPros (ESPN/Yahoo), ${D.meta.roster_pct_date}. Data refreshes Wednesday evening and Saturday morning; Best pickups always covers the next week with games left.`;
 }
 function change(fn){fn();cfg.example=false;save();render()}
 document.addEventListener('click',e=>{

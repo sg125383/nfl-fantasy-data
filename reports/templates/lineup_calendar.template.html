@@ -168,7 +168,7 @@ tr.off .ibar span i{background:var(--grey)}
 
 <div id="v-waivers" hidden>
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Best pickups each week</h2>
+  <h2 id="wvh2">Best pickups this week</h2>
   <p class="sub">Each waiver player is added to your roster and your lineup is re-optimized. A black box means the pickup would start and raise your projected total. Grey shows how far short the player is of the starter they'd have to beat.</p>
   <div class="wv" id="wvweeks"></div>
 </div></section>
@@ -297,9 +297,10 @@ function waiverWeeks(){
 function renderWaivers(){
   const W=waiverWeeks();let hits=0;
   document.getElementById('wvweeks').innerHTML=WEEKS.map(([w,d],i)=>{
-    const lst=W[i],win=lst.filter(x=>x.gain>1e-9);hits+=win.length;
+    if(i>0)return'';  // only the upcoming week is shown; later weeks feed the Lineup-tab box
+    const lst=W[i],win=lst.filter(x=>x.gain>1e-9);hits=win.length;
     const weakest=[...L[i].lu].sort((a,b)=>a[1].pts-b[1].pts)[0];
-    const rowsH=lst.slice(0,Math.max(5,win.length)).map(x=>{
+    const rowsH=lst.slice(0,Math.max(10,win.length)).map(x=>{
       const[dd,md]=fmtDay(x.g.date),rise=(x.c.xfp_rise||0)>=3;
       const gapH=x.gain>1e-9?`<span class="gap pos">+${f1(x.gain)}<small>starts over ${esc(short(x.vs.r.player))}</small></span>`:`<span class="gap neg">${f1(x.gap)}<small>vs ${esc(short(x.vs.r.player))}</small></span>`;
       return`<div class="wvrow"><div><b>${esc(x.c.player)}</b><small>${esc(x.c.pos)} · ${esc(x.c.team)} ${x.g.home?'vs':'@'} ${esc(x.g.opp)} · <span class="${dd!=='Sun'?'flag':''}">${dd} ${md}</span> · ${x.c.owned}% rostered${rise?' · <span class="up">rising</span>':''}${x.c.injury?` · <span class="flag">${esc(x.c.injury)}</span>`:''}</small></div>${gapH}<span class="p">${f1(x.g.pts)}</span></div>`;
@@ -308,6 +309,7 @@ function renderWaivers(){
       <p class="bar">${win.length?`<span class="up">${win.length} pickup${win.length>1?'s':''} would start.</span>`:'No pickup beats your starters.'}${weakest?` Weakest starter: ${esc(weakest[1].r.player)} (${weakest[0]}) ${f1(weakest[1].pts)}`:''}</p>${rowsH||'<p class="wvempty">No waiver players with a game this week.</p>'}</div>`;
   }).join('');
   document.getElementById('wvcount').textContent=hits;
+  document.getElementById('wvh2').textContent=`Best pickups for week ${WEEKS[0][0]}`;
   const risers=WV.filter(c=>(c.xfp_rise||0)>=3).sort((a,b)=>b.xfp_rise-a.xfp_rise);
   document.getElementById('risers').innerHTML=`<thead><tr><th>Player</th><th>Pos</th><th class="num">Rostered</th><th class="num">xFP last 3</th><th class="num">Change</th><th class="num">Proj / g</th></tr></thead><tbody>${risers.map(c=>`<tr><td><b>${esc(c.player)}</b> <small style="color:var(--grey)">${esc(c.team)}</small></td><td>${esc(c.pos)}</td><td class="num">${c.owned}%</td><td class="num">${f1(c.xfp_last3)}</td><td class="num up">+${f1(c.xfp_rise)}</td><td class="num">${f1(ppg(c))}</td></tr>`).join('')||'<tr><td colspan="6">No risers this week.</td></tr>'}</tbody>`;
   const mine=P.map(r=>({r,v:ppg(r)})).filter(x=>x.v>0).sort((a,b)=>a.v-b.v)[0];
@@ -370,10 +372,10 @@ function render(){
   const later=L.slice(1),cnt=new Map();
   later.forEach(l=>l.lu.forEach(([,x])=>cnt.set(x.r.player,(cnt.get(x.r.player)||0)+1)));
   const core=[...cnt].filter(([,n])=>later.length&&n===later.length).map(([p])=>short(p));
-  let close=null;W.forEach((l,i)=>{if(l[0]&&(!close||l[0].gap>close.x.gap))close={x:l[0],w:WEEKS[i][0]}});
+  const close=W[0]&&W[0][0]?{x:W[0][0],w:WEEKS[0][0]}:null;
   const lineupTxt=`<b>Week ${M.week}: start ${esc(list(wkStart))}.</b>${core.length?` From week ${M.week+1} your core is ${esc(list(core))}.`:''}`;
-  const wvTxt=hits?`<b>${hits} waiver pickup${hits>1?'s':''} would crack your lineup.</b> They're marked in black below, with the starter each one replaces.`
-    :`<b>No waiver player under ${M.waiver_max}% rostered is projected to beat one of your starters.</b>${close?` The closest is ${esc(close.x.c.player)} in week ${close.w}, ${f1(-close.x.gap)} points short of ${esc(close.x.vs.r.player)}.`:''} Watch the breakout list, since rising usage is how that changes.`;
+  const wvTxt=hits?`<b>${hits} waiver pickup${hits>1?'s':''} would crack your week ${M.week} lineup.</b> They're marked in black below, with the starter each one replaces.`
+    :`<b>No waiver player under ${M.waiver_max}% rostered is projected to beat one of your starters in week ${M.week}.</b>${close?` The closest is ${esc(close.x.c.player)}, ${f1(-close.x.gap)} points short of ${esc(close.x.vs.r.player)}.`:''} Watch the breakout list, since rising usage is how that changes.`;
   const hc=bk.act.filter(r=>bk.mineRB.has(r.rb1)).map(r=>`${r.player} (behind your ${short(r.rb1)})`);
   const bkTxt=`<b>${bk.avail.length} of ${bk.act.length} trusted backups are likely on waivers</b>, highlighted in green.${bk.avail.length?` Best available: ${esc(list(bk.avail.slice(0,3).map(r=>`${r.player} (${r.team}, index ${r.idx.toFixed(0)})`)))}.`:''}${hc.length?` Handcuffs to your starters: ${esc(list(hc))}.`:''}`;
   document.getElementById('title').textContent={waivers:`Waiver targets, weeks ${WEEKS[0][0]}–${WEEKS.at(-1)[0]}`,backups:`Trusted backup RBs, ${M.season}`,lineup:`Lineup calendar, weeks ${WEEKS[0][0]}–${WEEKS.at(-1)[0]}`}[tab];

@@ -2,124 +2,135 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1013">
 <title>Sideline feed</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#1f2327);--ink:light-dark(#0b0c0d,#eef1f3);--mute:light-dark(#56606a,#9aa4ad);--line:light-dark(#c3cad1,#2d3238);--red:#e8251a;--top:#0b0c0d;--gold:light-dark(#fff3c4,#3a3115)}
+:root{color-scheme:light dark;--bg:light-dark(#f2f3f5,#0e1013);--card:light-dark(#fff,#181b20);--ink:light-dark(#0e1013,#f3f5f7);--mute:light-dark(#646d76,#8d97a1);--line:light-dark(#e1e4e8,#262a31);--red:#e8251a;--hi:light-dark(#fff1c2,#3b3215)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.05}
-button,select,input{font:inherit;font-size:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
-header{background:var(--top);color:#fff;padding:14px 16px}
-.bar{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
-header h1{font-size:34px;margin-right:auto}
-header h1 span{color:var(--red)}
-header label{font-size:13px;color:#b9c2ca;display:flex;flex-direction:column;gap:2px}
-header select{background:#1f2327;color:#fff;border:1px solid #3a4148;border-radius:8px;padding:8px 10px;min-height:44px}
-#live{display:flex;align-items:center;gap:8px;font-size:14px;color:#b9c2ca}
-#live i{width:10px;height:10px;border-radius:50%;background:#5b646d}
-#live.on i{background:var(--red);box-shadow:0 0 0 0 var(--red);animation:pulse 1.6s infinite}
-@keyframes pulse{70%{box-shadow:0 0 0 9px #e8251a00}}
-@media(prefers-reduced-motion:reduce){#live.on i{animation:none}.new{animation:none!important}}
-main{max-width:1240px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:900px){main{grid-template-columns:320px minmax(0,1fr)}aside{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
-aside h2,section h2{font-size:20px;margin-bottom:10px}
-.search{position:relative}
-.search input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-#results{list-style:none;margin:6px 0 0;padding:0;max-height:320px;overflow:auto}
-#results li button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 4px;color:var(--ink);min-height:44px}
-#results li button:hover{background:var(--bg)}
-.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
-.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 4px 4px 6px;background:var(--bg);font-size:14px}
-.chip b{font-weight:600}
-.chip small{color:var(--mute)}
-.chip .pts{color:var(--red);font-weight:700}
-.chip button{border:0;background:none;color:var(--mute);width:28px;height:28px;border-radius:50%;font-size:18px;line-height:1}
-.chip button:hover{background:var(--line);color:var(--ink)}
-img.logo{width:26px;height:26px;object-fit:contain;flex:none}
-img.face{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--line);flex:none}
-.sub{font-size:13px;color:var(--mute);margin:14px 0 4px;font-weight:600}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.tabs button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
-.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#games{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
-.game{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;font-size:14px;color:var(--ink);text-align:left;min-width:150px}
-.game[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
-.game .row{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.wrap{max-width:620px;margin:auto}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 0}
+.top{display:flex;align-items:center;gap:10px}
+h1{font:800 28px/1 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.02em}
+h1 span{color:var(--red)}
+#live{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);margin-right:auto}
+#live i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+#live.on{color:var(--red);font-weight:600}
+#live.on i{background:var(--red);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+#open{border:0;background:var(--ink);color:var(--bg);border-radius:999px;padding:8px 16px;min-height:40px;font-weight:600;font-size:15px}
+#games{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:12px 0 2px}
+#games::-webkit-scrollbar{display:none}
+.game{flex:none;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:7px 12px;font-size:13px;text-align:left;min-width:118px}
+.game[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.game .row{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:14px}
 .game .st{color:var(--mute);font-size:12px}
 .game .st.in{color:var(--red);font-weight:600}
+#filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0 12px;border-bottom:1px solid var(--line)}
+#filters button{flex:none;border:0;background:var(--card);border-radius:999px;padding:7px 14px;min-height:36px;font-size:14px;font-weight:600;color:var(--mute)}
+#filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{padding:12px 12px 40px}
+#err{color:var(--red);font-size:14px;margin:0 4px 10px}
 #feed{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.play{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 12px}
-.play.hot{border-left:5px solid var(--red)}
+.play{background:var(--card);border-radius:18px;padding:14px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 12px}
 .play.new{animation:flash 2.5s ease-out}
-@keyframes flash{from{background:var(--gold)}}
-.play img.logo{grid-row:span 3;width:34px;height:34px}
-.meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}
-.meta b{color:var(--ink)}
-.txt{margin:0}
-.txt mark{background:var(--gold);color:inherit;font-weight:700;padding:0 2px;border-radius:3px}
-.tags{display:flex;flex-wrap:wrap;gap:6px}
-.tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--bg);border:1px solid var(--line)}
-.tag.td{background:var(--red);color:#fff;border-color:var(--red)}
-.tag.to{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.tag.fp{color:var(--red);border-color:var(--red)}
-.empty{padding:28px 16px;text-align:center;color:var(--mute)}
-#err{color:var(--red);font-size:14px;margin:0 0 10px}
-#more{margin:12px auto 0;display:block;min-height:44px;padding:8px 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-#imp{margin-top:10px;font-size:14px}
-#imp summary{cursor:pointer;min-height:32px;color:var(--mute);font-weight:600}
-#imp textarea{width:100%;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
-#impgo{margin-top:6px;min-height:44px;padding:8px 14px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
+@keyframes flash{from{background:var(--hi)}}
+@media(prefers-reduced-motion:reduce){#live.on i,.play.new{animation:none}}
+.av{width:48px;height:48px;border-radius:50%;background:var(--line);object-fit:cover;grid-row:span 3}
+.av.team{object-fit:contain;padding:6px;background:var(--bg)}
+.hd{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.hd b{font:700 16px/1.2 "Inter Tight",Inter,sans-serif}
+.hd .what{font-weight:600;font-size:15px}
+.hd .what.td{color:var(--red)}
+.hd time{margin-left:auto;color:var(--mute);font-size:13px}
+.txt{margin:4px 0 8px;color:var(--mute);font-size:14px}
+.txt mark{background:none;color:var(--ink);font-weight:600}
+.ft{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.ft .pts{margin-left:auto;font-weight:700;font-size:14px;border-radius:999px;padding:2px 10px;background:var(--bg);color:var(--ink)}
+.ft .pts.up{background:var(--red);color:#fff}
+.empty{padding:48px 20px;text-align:center;color:var(--mute)}
+.empty button{margin-top:14px;border:0;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 18px;font-weight:600}
+#more{margin:14px auto 0;display:block;min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(620px,100%);max-height:88vh;margin:auto auto 0;border-radius:22px 22px 0 0}
+@media(min-width:700px){dialog{margin:auto;border-radius:22px}}
+dialog::backdrop{background:#000a}
+.sheet{padding:18px 16px calc(20px + env(safe-area-inset-bottom));overflow:auto;max-height:88vh}
+.sheet .bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sheet h2{font:700 22px/1 "Inter Tight",Inter,sans-serif;margin:0}
+#close{border:0;background:var(--bg);border-radius:999px;min-height:40px;padding:6px 16px;font-weight:600}
+.search input{width:100%;min-height:46px;padding:10px 14px;border:0;border-radius:12px;background:var(--bg)}
+#results{list-style:none;margin:6px 0 0;padding:0}
+#results li button{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 2px;min-height:52px}
+.hint{font-size:13px;color:var(--mute);margin:6px 2px 0}
+.sub{font-size:13px;color:var(--mute);margin:18px 2px 6px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;border-radius:999px;padding:3px 3px 3px 4px;background:var(--bg);font-size:14px}
+.chip b{font-weight:600}
+.chip .pts{color:var(--red);font-weight:700}
+.chip button{border:0;background:none;color:var(--mute);width:30px;height:30px;border-radius:50%;font-size:18px;line-height:1}
+img.logo{width:28px;height:28px;object-fit:contain;flex:none}
+img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:var(--line);flex:none}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.settings label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.settings select{min-height:44px;border:0;border-radius:12px;background:var(--bg);padding:8px 10px}
+#imp{margin-top:12px;font-size:14px}
+#imp summary{cursor:pointer;min-height:36px;color:var(--mute);font-weight:600}
+#imp textarea{width:100%;margin-top:6px;padding:10px;border:0;border-radius:12px;background:var(--bg)}
+#impgo{margin-top:8px;min-height:44px;padding:8px 16px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
 #impmsg{color:var(--ink)}
-footer{max-width:1240px;margin:auto;padding:4px 16px 24px;font-size:13px;color:var(--mute)}
+.note{font-size:12px;color:var(--mute);margin-top:20px}
 </style>
 </head>
 <body>
-<header><div class="bar">
-  <h1>Sideline<span>.</span></h1>
-  <div id="live"><i></i><span>Loading…</span></div>
-  <label>Week<select id="week"></select></label>
-  <label>Scoring<select id="fmt"><option value="1">PPR</option><option value="0.5">Half PPR</option><option value="0">Standard</option></select></label>
+<header><div class="wrap">
+  <div class="top">
+    <h1>Sideline<span>.</span></h1>
+    <div id="live"><i></i><span>Loading</span></div>
+    <button id="open">Following</button>
+  </div>
+  <div id="games"></div>
+  <div id="filters">
+    <button data-f="all" aria-pressed="true">All</button>
+    <button data-f="players">My players</button>
+    <button data-f="big">Big plays</button>
+    <button data-f="score">Scores</button>
+  </div>
 </div></header>
-<main>
-  <aside class="card">
-    <h2>Following</h2>
-    <div class="search">
-      <input id="q" type="search" placeholder="Add a team or player" autocomplete="off" aria-label="Search teams and players">
-      <ul id="results"></ul>
-    </div>
-    <p class="hint" id="qhint">Type a name, like "Jefferson" or "Eagles".</p>
-    <details id="imp">
-      <summary>Import a list of players</summary>
-      <textarea id="implist" rows="4" placeholder="One player per line, like Justin Jefferson (MIN)" aria-label="Players to import"></textarea>
-      <button id="impgo" type="button">Follow these players</button>
-    </details>
-    <p class="hint" id="impmsg" hidden></p>
-    <div class="sub">Teams · every play</div>
-    <div class="chips" id="favTeams"></div>
-    <div class="sub">Players · only their plays</div>
-    <div class="chips" id="favPlayers"></div>
-  </aside>
-  <section>
-    <div id="games"></div>
-    <div class="tabs" id="filters">
-      <button data-f="all" aria-pressed="true">All plays</button>
-      <button data-f="players">My players</button>
-      <button data-f="big">Big plays</button>
-      <button data-f="score">Scoring</button>
-    </div>
-    <p id="err" hidden></p>
-    <ol id="feed"></ol>
-    <button id="more" hidden>Show more plays</button>
-  </section>
+<main class="wrap">
+  <p id="err" hidden></p>
+  <ol id="feed"></ol>
+  <button id="more" hidden>Show more</button>
 </main>
-<footer>Live data from ESPN's public scoreboard feed, refreshed every 10 seconds while a followed game is on. Fantasy points are estimated from the play text. Favorites are saved in this browser.</footer>
+<dialog id="sheet"><div class="sheet">
+  <div class="bar"><h2>Following</h2><button id="close">Done</button></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Add a team or player" autocomplete="off" aria-label="Search teams and players">
+    <ul id="results"></ul>
+  </div>
+  <p class="hint" id="qhint">Try "Jefferson" or "Eagles".</p>
+  <details id="imp">
+    <summary>Import a list of players</summary>
+    <textarea id="implist" rows="4" placeholder="One player per line, like Justin Jefferson (MIN)" aria-label="Players to import"></textarea>
+    <button id="impgo" type="button">Follow these players</button>
+  </details>
+  <p class="hint" id="impmsg" hidden></p>
+  <div class="sub">Players</div>
+  <div class="chips" id="favPlayers"></div>
+  <div class="sub">Teams (every play)</div>
+  <div class="chips" id="favTeams"></div>
+  <div class="sub">Settings</div>
+  <div class="settings">
+    <label>Week<select id="week"></select></label>
+    <label>Scoring<select id="fmt"><option value="1">PPR</option><option value="0.5">Half PPR</option><option value="0">Standard</option></select></label>
+  </div>
+  <p class="note">Live plays from ESPN's public game feed, checked every 10 seconds during your games. Fantasy points are estimates. Your follows are saved on this device.</p>
+</div></dialog>
 <script>
 {
 const API = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/';
@@ -207,7 +218,7 @@ $('results').addEventListener('click', async e => {
   refresh(true);
 });
 function persist() { save('sl.teams', S.teams); save('sl.players', S.players); }
-document.querySelector('aside').addEventListener('click', e => {
+$('sheet').addEventListener('click', e => {
   const b = e.target.closest('[data-rm]'); if (!b) return;
   const [kind, id] = b.dataset.rm.split(':');
   S[kind] = S[kind].filter(x => x.id !== id); persist(); render();
@@ -340,14 +351,32 @@ const isTO = pl => pl.isTurnover || /intercept|fumble recovery \(opp/i.test(pl.t
 const isBig = pl => isScore(pl) || isTO(pl) || Math.abs(pl.statYardage || 0) >= 20 || /sack/i.test(pl.type?.text || '');
 
 // ---------- render ----------
+const WHAT = {'Pass Reception':'Catch','Rush':'Run','Pass Incompletion':'Incomplete','Sack':'Sack','Pass Interception Return':'Interception','Interception Return Touchdown':'Pick six','Field Goal Good':'Field goal','Field Goal Missed':'Missed FG','Blocked Field Goal':'Blocked FG','Punt':'Punt','Kickoff':'Kickoff','Penalty':'Penalty','Fumble Recovery (Opponent)':'Fumble lost','Fumble Recovery (Own)':'Fumble','Passing Touchdown':'Touchdown','Rushing Touchdown':'Touchdown','Fumble Return Touchdown':'Touchdown','Punt Return Touchdown':'Touchdown','Kickoff Return Touchdown (Offense)':'Touchdown','Safety':'Safety'};
+function headline(pl) {
+  const t = pl.type?.text || '', y = pl.statYardage || 0;
+  let w = WHAT[t] || t || 'Play';
+  if (/touchdown/i.test(t)) return {w:'Touchdown', td:true};
+  if (/^(Catch|Run)$/.test(w) && y) w = `${y > 0 ? y : y} yd ${w.toLowerCase()}`;
+  else if (w === 'Sack' && y) w = `Sack, ${y} yds`;
+  return {w, td:pl.scoringPlay};
+}
+function ago(ms) {
+  if (!ms) return '';
+  const s = Math.max(0, (Date.now() - ms) / 1000);
+  if (s < 60) return 'now';
+  if (s < 3600) return Math.floor(s / 60) + 'm';
+  if (s < 86400) return Math.floor(s / 3600) + 'h';
+  return new Date(ms).toLocaleDateString([], {month:'short', day:'numeric'});
+}
 function render() {
   const {items, totals} = buildItems();
   $('favTeams').innerHTML = S.teams.map(t => `<span class="chip"><img class="logo" alt="" src="${esc(safeUrl(t.logo))}"><b>${esc(t.abbr)}</b><button aria-label="Unfollow ${esc(t.name)}" data-rm="teams:${esc(t.id)}">×</button></span>`).join('') || '<span class="hint">None yet.</span>';
-  $('favPlayers').innerHTML = S.players.map(p => `<span class="chip"><img class="face" alt="" src="${esc(safeUrl(p.face))}"><b>${esc(p.name)}</b><small>${esc(p.pos)} ${esc(p.teamAbbr)}</small>${p.id in totals ? `<span class="pts">${esc(totals[p.id].toFixed(1))}</span>` : ''}<button aria-label="Unfollow ${esc(p.name)}" data-rm="players:${esc(p.id)}">×</button></span>`).join('') || '<span class="hint">None yet.</span>';
+  $('favPlayers').innerHTML = S.players.map(p => `<span class="chip"><img class="face" alt="" src="${esc(safeUrl(p.face))}"><b>${esc(p.name)}</b>${p.id in totals ? `<span class="pts">${esc(totals[p.id].toFixed(1))}</span>` : ''}<button aria-label="Unfollow ${esc(p.name)}" data-rm="players:${esc(p.id)}">×</button></span>`).join('') || '<span class="hint">None yet.</span>';
+  $('open').textContent = S.players.length + S.teams.length ? `Following ${S.players.length + S.teams.length}` : 'Follow';
 
   const live = S.events.some(ev => ev.status.type.state === 'in');
   $('live').className = live ? 'on' : '';
-  $('live').lastElementChild.textContent = live ? 'Live · updating every 10s' : (S.events.length ? 'No followed game live right now' : 'Follow a team or player to start');
+  $('live').lastElementChild.textContent = live ? 'Live' : '';
 
   $('games').innerHTML = S.events.map(ev => {
     const c = ev.competitions[0], h = c.competitors.find(x => x.homeAway === 'home'), a = c.competitors.find(x => x.homeAway === 'away');
@@ -355,6 +384,7 @@ function render() {
     const when = st === 'pre' ? new Date(ev.date).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) : ev.status.type.shortDetail;
     return `<button class="game" data-g="${esc(ev.id)}" aria-pressed="${S.game === ev.id}"><div class="row"><span>${esc(a.team.abbreviation)}</span><span>${st === 'pre' ? '' : esc(a.score)}</span></div><div class="row"><span>${esc(h.team.abbreviation)}</span><span>${st === 'pre' ? '' : esc(h.score)}</span></div><div class="st ${st === 'in' ? 'in' : ''}">${esc(when)}</div></button>`;
   }).join('');
+  $('games').hidden = !S.events.length;
 
   let list = items.filter(i => !S.game || i.ev === S.game);
   if (S.filter === 'players') list = list.filter(i => i.hits.length);
@@ -363,29 +393,30 @@ function render() {
   const shown = list.slice(0, S.limit);
   $('more').hidden = list.length <= S.limit;
 
-  if (!S.teams.length && !S.players.length) { $('feed').innerHTML = '<li class="empty">Search on the left to follow your teams and fantasy players. Their plays show up here as they happen.</li>'; return; }
+  if (!S.teams.length && !S.players.length) { $('feed').innerHTML = '<li class="empty">Follow your fantasy players and teams, and their plays show up here live.<br><button data-open>Pick who to follow</button></li>'; return; }
   if (!shown.length) {
     const next = S.events.filter(ev => ev.status.type.state === 'pre').sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0];
-    $('feed').innerHTML = `<li class="empty">${next ? 'Nothing yet. Next followed game: ' + esc(next.shortName) + ', ' + esc(new Date(next.date).toLocaleString([], {weekday:'long', hour:'numeric', minute:'2-digit'})) + '.' : 'No plays match this view.'}</li>`;
+    $('feed').innerHTML = `<li class="empty">${next ? 'No plays yet. Next up: ' + esc(next.shortName) + ', ' + esc(new Date(next.date).toLocaleString([], {weekday:'long', hour:'numeric', minute:'2-digit'})) + '.' : 'No plays match this view.'}</li>`;
     return;
   }
   $('feed').innerHTML = shown.map(i => {
     const pl = i.pl, fresh = !S.first && !S.seen.has(pl.id);
-    let txt = esc(pl.text);
+    const star = i.pts.slice().sort((a, b) => Math.abs(b.v) - Math.abs(a.v))[0];
+    const who = star ? star.p.name : (i.off?.displayName || i.off?.abbreviation || '');
+    const pic = star ? `<img class="av" alt="" src="${esc(safeUrl(star.p.face))}">` : `<img class="av team" alt="" src="${esc(safeUrl(i.off?.logo || i.off?.logos?.[0]?.href))}">`;
+    let txt = esc((pl.text || '').replace(/^\s*(\([^)]*\)\s*)+/, ''));
     for (const h of i.hits) txt = txt.replace(new RegExp(nameRe(h.p).replace(/'/g, '(?:\'|&#39;)'), 'gi'), m => `<mark>${m}</mark>`);
-    const tags = [];
-    if (isScore(pl)) tags.push(`<span class="tag td">${esc(pl.type?.text || 'Score')}</span>`);
-    else if (isTO(pl)) tags.push('<span class="tag to">Turnover</span>');
-    else if (pl.type?.text) tags.push(`<span class="tag">${esc(pl.type.text)}</span>`);
-    if (Math.abs(pl.statYardage || 0) >= 20 && !isScore(pl)) tags.push(`<span class="tag">${esc(pl.statYardage)} yds</span>`);
-    for (const x of i.pts) if (x.v) tags.push(`<span class="tag fp">${x.v > 0 ? '+' : ''}${esc(x.v.toFixed(1))} ${esc(x.p.last || x.p.name)}</span>`);
-    const sit = pl.start?.downDistanceText ? ' · ' + esc(pl.start.downDistanceText) : '';
-    return `<li class="play${i.hits.length || isScore(pl) ? ' hot' : ''}${fresh ? ' new' : ''}"><img class="logo" alt="${esc(i.off?.abbreviation || '')}" src="${esc(safeUrl(i.off?.logo || i.off?.logos?.[0]?.href))}"><div class="meta"><b>${esc(i.away.team.abbreviation)} ${esc(pl.awayScore ?? '')} – ${esc(i.home.team.abbreviation)} ${esc(pl.homeScore ?? '')}</b><span>Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}${sit}</span></div><p class="txt">${txt}</p><div class="tags">${tags.join('')}</div></li>`;
+    const hl = headline(pl);
+    const pts = star && star.v ? `<span class="pts${star.v >= 6 ? ' up' : ''}">${star.v > 0 ? '+' : ''}${esc(star.v.toFixed(1))}</span>` : '';
+    return `<li class="play${fresh ? ' new' : ''}">${pic}<div class="hd"><b>${esc(who)}</b><span class="what${hl.td ? ' td' : ''}">${esc(hl.w)}</span><time>${esc(ago(i.t))}</time></div><p class="txt">${txt}</p><div class="ft"><span>${esc(i.away.team.abbreviation)} ${esc(pl.awayScore ?? '')} – ${esc(i.home.team.abbreviation)} ${esc(pl.homeScore ?? '')}</span><span>Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}</span>${pts}</div></li>`;
   }).join('');
   for (const i of items) S.seen.add(i.pl.id);
   S.first = false;
 }
-
+$('open').addEventListener('click', () => { try { $('sheet').showModal(); } catch { $('sheet').setAttribute('open', ''); } });
+$('close').addEventListener('click', () => $('sheet').close());
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').close(); });
+$('feed').addEventListener('click', e => { if (e.target.closest('[data-open]')) $('open').click(); });
 addEventListener('claude:export', e => e.detail?.setRows?.('#feed', buildItems().items.map(i => ({Game: i.away.team.abbreviation + ' @ ' + i.home.team.abbreviation, Quarter: 'Q' + (i.pl.period?.number ?? ''), Clock: i.pl.clock?.displayValue || '', Play: i.pl.text || ''}))));
 // ---------- import a roster (from the Lineup Planner link, or pasted) ----------
 const TEAM_ALIAS = {LA:'LAR', WAS:'WSH', JAC:'JAX', LV:'LV', OAK:'LV', SD:'LAC', STL:'LAR'};

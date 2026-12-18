@@ -72,6 +72,11 @@ img.face{width:30px;height:30px;border-radius:50%;object-fit:cover;background:va
 .empty{padding:28px 16px;text-align:center;color:var(--mute)}
 #err{color:var(--red);font-size:14px;margin:0 0 10px}
 #more{margin:12px auto 0;display:block;min-height:44px;padding:8px 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+#imp{margin-top:10px;font-size:14px}
+#imp summary{cursor:pointer;min-height:32px;color:var(--mute);font-weight:600}
+#imp textarea{width:100%;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+#impgo{margin-top:6px;min-height:44px;padding:8px 14px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
+#impmsg{color:var(--ink)}
 footer{max-width:1240px;margin:auto;padding:4px 16px 24px;font-size:13px;color:var(--mute)}
 </style>
 </head>
@@ -90,6 +95,12 @@ footer{max-width:1240px;margin:auto;padding:4px 16px 24px;font-size:13px;color:v
       <ul id="results"></ul>
     </div>
     <p class="hint" id="qhint">Type a name, like "Jefferson" or "Eagles".</p>
+    <details id="imp">
+      <summary>Import a list of players</summary>
+      <textarea id="implist" rows="4" placeholder="One player per line, like Justin Jefferson (MIN)" aria-label="Players to import"></textarea>
+      <button id="impgo" type="button">Follow these players</button>
+    </details>
+    <p class="hint" id="impmsg" hidden></p>
     <div class="sub">Teams · every play</div>
     <div class="chips" id="favTeams"></div>
     <div class="sub">Players · only their plays</div>
@@ -376,9 +387,54 @@ function render() {
 }
 
 addEventListener('claude:export', e => e.detail?.setRows?.('#feed', buildItems().items.map(i => ({Game: i.away.team.abbreviation + ' @ ' + i.home.team.abbreviation, Quarter: 'Q' + (i.pl.period?.number ?? ''), Clock: i.pl.clock?.displayValue || '', Play: i.pl.text || ''}))));
+// ---------- import a roster (from the Lineup Planner link, or pasted) ----------
+const TEAM_ALIAS = {LA:'LAR', WAS:'WSH', JAC:'JAX', LV:'LV', OAK:'LV', SD:'LAC', STL:'LAR'};
+const normName = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.'’]/g, '').replace(/\b(jr|sr|ii|iii|iv|v)\b/g, '').replace(/[^a-z]+/g, ' ').trim();
+function parseList(text) {
+  return text.split(/[\n;]+/).map(s => s.trim()).filter(Boolean).map(s => {
+    let m = s.match(/^(.*?)\s*[|(,]\s*([A-Za-z]{2,3})\)?\s*$/);
+    return m ? {name:m[1], team:m[2].toUpperCase()} : {name:s, team:''};
+  });
+}
+async function importPlayers(list) {
+  await loadIndex();
+  const FANTASY = new Set(['QB','RB','WR','TE','PK','K','FB']);
+  const added = [], missed = [];
+  for (const it of list) {
+    const n = normName(it.name), team = TEAM_ALIAS[it.team] || it.team;
+    let c = rosterIdx.filter(p => normName(p.name) === n);
+    if (c.length > 1 && team) c = c.filter(p => p.teamAbbr === team).length ? c.filter(p => p.teamAbbr === team) : c;
+    if (c.length > 1) c = c.filter(p => FANTASY.has(p.pos)).length ? c.filter(p => FANTASY.has(p.pos)) : c;
+    const p = c[0];
+    if (!p) { missed.push(it.name); continue; }
+    if (!S.players.some(x => x.id === p.id)) S.players.push(p);
+    added.push(p.name);
+  }
+  persist();
+  const msg = $('impmsg');
+  msg.textContent = `Following ${added.length} player${added.length === 1 ? '' : 's'} from your list.` + (missed.length ? ` Couldn't find: ${missed.join(', ')}. Add them with search.` : '');
+  msg.hidden = false;
+  refresh(true);
+}
+$('impgo').addEventListener('click', () => {
+  const list = parseList($('implist').value);
+  if (!list.length) return;
+  importPlayers(list).then(() => { $('implist').value = ''; $('imp').open = false; }).catch(e => { $('impmsg').textContent = 'Import failed: ' + e.message; $('impmsg').hidden = false; });
+});
+function importFromHash() {
+  const m = location.hash.match(/^#import=([^&]*)(?:&fmt=([\d.]+))?/);
+  if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  if (m[2] && ['1', '0.5', '0'].includes(m[2])) { S.fmt = m[2]; $('fmt').value = m[2]; save('sl.fmt', S.fmt); }
+  let text = '';
+  try { text = decodeURIComponent(m[1]); } catch { return; }
+  importPlayers(parseList(text)).catch(e => { $('impmsg').textContent = 'Import failed: ' + e.message; $('impmsg').hidden = false; });
+}
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(true); });
+addEventListener('hashchange', importFromHash);
 render();
 refresh(true);
+importFromHash();
 }
 </script>
 </body>

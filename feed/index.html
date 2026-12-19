@@ -117,14 +117,15 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
 .chip .star[aria-pressed=true]{color:#d99a00}
 .watch{border:0;background:var(--bg);border-radius:999px;padding:3px 10px;min-height:30px;font-size:13px;font-weight:600;color:var(--ink)}
 .watch[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* Tall wide screens: keep the field pinned in view while the plays scroll */
+@media(min-width:1000px) and (min-height:820px){#side{position:sticky;top:calc(var(--hh,170px) + 12px)}}
 /* Wide screens: field on the left and pinned in view, play stream on the right. */
 @media(min-width:1000px){
   header .wrap,main.wrap{max-width:1400px}
   header{padding-left:24px;padding-right:24px}
   main.wrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(380px,1fr);gap:0 24px;align-items:start;padding:16px 24px 40px}
-  #side{grid-column:1;grid-row:1 / span 4;position:sticky;top:calc(var(--hh,170px) + 12px);max-height:calc(100vh - var(--hh,170px) - 24px);overflow:auto;scrollbar-width:thin}
+  #side{grid-column:1;grid-row:1 / span 4}
   #field{padding:16px 18px 12px}
-  #fsvg{max-width:max(420px, calc((100vh - var(--hh,170px) - 140px) * 2.25));margin:0 auto}   /* whole field visible without scrolling, no letterbox */
   #err,#feed,#more{grid-column:2}
   .fsit{font-size:14px}
   .fsit b{font-size:18px}

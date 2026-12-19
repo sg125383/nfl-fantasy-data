@@ -337,8 +337,10 @@ function fantasy(play, p, ppr) {
     if (/fumbles/i.test(t.slice(0, t.search(/ to |incomplete|intercepted/i) + 1 || t.length))) touched = true;
   } else if ((m = o.match(new RegExp('pass\\s+(?!incomplete)[^.]*?\\bto\\s+' + N + '(.*)', 'i')))) {
     pts += ppr + yds(m[1]) * 0.1; if (td) pts += 6; touched = true;
-  } else if ((m = o.match(new RegExp(lead + N + '(?!\\s+(?:pass|punts|kicks|\\d+ yard field goal|extra point))(.*)', 'i'))) && /rush|fumble|touchdown/i.test(type)) {
-    pts += yds(m[1]) * 0.1; if (td) pts += 6; touched = true;
+  } else if ((m = o.match(new RegExp(lead + N + '(?!\\s+(?:pass|punts|kicks|sacked|\\d+ yard field goal|extra point))(.*)', 'i'))) && /rush|fumble|touchdown/i.test(type)) {
+    // A runner who fumbles, picks it up and keeps going gets both legs.
+    const legs = [...o.matchAll(new RegExp(N + '\\s+(?:scrambles\\s+)?(?:to|up|left|right)\\b[^.]*?for (-?\\d+) yards?', 'gi'))];
+    pts += (legs.length > 1 && /and recovers/i.test(o) ? legs.reduce((a, l) => a + +l[1], 0) : yds(m[1])) * 0.1; if (td) pts += 6; touched = true;
   }
   if (new RegExp(N + '\\s+\\d+ yard field goal is good', 'i').test(t)) pts += 3;
   if (new RegExp(N + '\\s+extra point is good', 'i').test(t)) pts += 1;

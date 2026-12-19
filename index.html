@@ -765,7 +765,7 @@ const Field = (() => {
       sc.trailEls[i].setAttribute('d', 'M' + pts.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L'));
     });
     if (t >= 1 && !sc.res.firstChild) {
-      const [x, y] = sc.endXY, w = sc.result.length * 1.25 + 2.4;
+      const [x, y] = sc.endXY, w = sc.result.length * 0.72 + 1.4;
       // On screen: above the ball carrier, unless that runs off the top of the view.
       let pg;
       if (VERTICAL) {
@@ -773,11 +773,11 @@ const Field = (() => {
         const sxc = Math.max(w / 2 + 1, Math.min(52.3 - w / 2, sc.dir > 0 ? y : 53.3 - y)), yy = sc.dir > 0 ? sxc : 53.3 - sxc;
         pg = el('g', {transform:`translate(${x} ${yy}) rotate(${sc.a}) translate(0 ${off})`}, sc.res);
       } else {
-        const cx = Math.max(sc.vx + w / 2 + 1, Math.min(sc.vx + sc.vw - w / 2 - 1, x)), cy = y > 9 ? y - 6.2 : y + 5.2;
+        const cx = Math.max(sc.vx + w / 2 + 1, Math.min(sc.vx + sc.vw - w / 2 - 1, x)), cy = y > 7 ? y - 4.4 : y + 3.6;
         pg = el('g', {transform:`translate(${cx} ${cy})`}, sc.res);
       }
-      el('rect', {x:-w / 2, y:-1.6, width:w, height:3.2, rx:.8, fill:sc.td ? '#e8251a' : '#0e1013'}, pg);
-      el('text', {x:0, y:0, 'font-size':1.9, 'font-weight':800, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.1}, pg, sc.result.toUpperCase());
+      el('rect', {x:-w / 2, y:-.9, width:w, height:1.8, rx:.5, fill:sc.td ? '#e8251a' : '#0e1013', 'fill-opacity':.85}, pg);
+      el('text', {x:0, y:0, 'font-size':1.1, 'font-weight':800, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.1}, pg, sc.result.toUpperCase());
       sc.res.setAttribute('opacity', 1);
     }
   }
@@ -1000,10 +1000,10 @@ function renderTeam(totals, replay) {
     const v = totals[x.id] || 0; tot += v;
     if (x.proj != null) { proj += x.proj; hasProj = true; }
     const ev = replay ? null : gameFor(x.p.teamId), state = replay ? '' : ev?.status.type.state;
-    const when = replay ? replay : !ev ? (S.loaded ? 'Bye or no game' : '') : state === 'pre' ? new Date(ev.date).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) : state === 'in' ? ev.status.type.shortDetail : 'Final';
+    const when = replay ? '' : !ev ? (S.loaded ? 'Bye or no game' : '') : state === 'pre' ? new Date(ev.date).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) : state === 'in' ? ev.status.type.shortDetail : 'Final';
     if (!replay && (!ev || state !== 'post')) left++;
     const opp = ev ? ev.competitions[0].competitors.find(c => c.team.id !== x.p.teamId)?.team.abbreviation : '';
-    return `<li class="${state === 'in' ? 'live' : ''}"><span class="slot">${esc(x.slot || x.p.pos)}</span><img class="face" alt="" src="${esc(safeUrl(x.p.face))}"><span class="nm">${esc(x.p.name)}<small>${esc(x.p.teamAbbr)}${opp ? ' vs ' + esc(opp) : ''} · ${esc(when)}</small></span>${x.proj != null ? `<span class="proj">${esc(x.proj.toFixed(1))}</span>` : '<span class="proj"></span>'}<b class="pt">${esc(v.toFixed(1))}</b></li>`;
+    return `<li class="${state === 'in' ? 'live' : ''}"><span class="slot">${esc(x.slot || x.p.pos)}</span><img class="face" alt="" src="${esc(safeUrl(x.p.face))}"><span class="nm">${esc(x.p.name)}<small>${esc(x.p.teamAbbr)}${opp ? ' vs ' + esc(opp) : ''}${when ? ' · ' + esc(when) : ''}</small></span>${x.proj != null ? `<span class="proj">${esc(x.proj.toFixed(1))}</span>` : '<span class="proj"></span>'}<b class="pt">${esc(v.toFixed(1))}</b></li>`;
   }).join('');
   const fmtName = {'1':'PPR', '0.5':'half PPR', '0':'standard'}[S.fmt];
   box.innerHTML = `<div class="thead"><b>My starters${S.startWk ? ' · week ' + esc(S.startWk) : ''}</b><span class="ttot">${esc(tot.toFixed(1))}</span></div>

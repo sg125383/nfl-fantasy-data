@@ -710,6 +710,8 @@ const Field = (() => {
     F.raf = requestAnimationFrame(step);
   }
   // ---------- replay a whole game, every pass and run by both offenses, in order ----------
+  // Scroll so the field sits just under the sticky header.
+  function toField() { const top = $('field').getBoundingClientRect().top + scrollY - document.querySelector('header').offsetHeight - 8; scrollTo({top:Math.max(0, top), behavior:reduce.matches ? 'auto' : 'smooth'}); }
   function queueNext(ms) { clearTimeout(F.rp.timer); F.rp.timer = setTimeout(nextReplay, ms); }
   function nextReplay() {
     const rp = F.rp; if (!rp) return;
@@ -730,7 +732,7 @@ const Field = (() => {
     if (!plays.length) { $('fsit').innerHTML = '<b>No passes or runs in that game yet.</b>'; return; }
     F.rp = {ev:evId, sum, plays, i:-1, timer:0};
     if (!rosterIdx) { try { await loadIndex(); } catch {} }
-    $('field').scrollIntoView({behavior:reduce.matches ? 'auto' : 'smooth', block:'start'});
+    toField();
     nextReplay();
   }
   function stopReplay(quiet) {
@@ -810,7 +812,7 @@ const Field = (() => {
     ok, update,
     pinned: () => F.pin,
     replay: startReplay,
-    pin(k) { stopReplay(true); F.pin = k; F.key = null; update(); $('field').scrollIntoView({behavior:reduce.matches ? 'auto' : 'smooth', block:'center'}); },
+    pin(k) { stopReplay(true); F.pin = k; F.key = null; update(); toField(); },
   };
 })();
 // ---------- import a roster (from the Lineup Planner link, or pasted) ----------

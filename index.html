@@ -568,11 +568,13 @@ const Field = (() => {
     const offId = pl.start.team.id;
     const offC = comp.competitors.find(c => c.team.id === offId), defC = comp.competitors.find(c => c.team.id !== offId);
     const home = comp.competitors.find(c => c.homeAway === 'home'), away = comp.competitors.find(c => c.homeAway === 'away');
-    const dir = offC.homeAway === 'home' ? 1 : -1;   // ESPN yard lines run from the home goal line (0) to the away goal line (100)
-    const yl = +pl.start.yardLine, losX = 10 + yl;
+    // ESPN yard lines run from the home goal line (0) to the away goal line (100). Tony wants the offense
+    // always driving left to right, so flip the away team's plays end over end (it keeps left and right intact).
+    const realDir = offC.homeAway === 'home' ? 1 : -1, dir = 1;
+    const yl = realDir > 0 ? +pl.start.yardLine : 100 - +pl.start.yardLine, losX = 10 + yl;
     const raw = playText(pl), t = raw.replace(/^\s*(\([^)]*\)\s*)+/, '');
     const type = pl.type.text, td = /touchdown/i.test(type) || /TOUCHDOWN/.test(t) && !/(intercepted|recovered) by/i.test(t);
-    const gain = typeof pl.statYardage === 'number' ? pl.statYardage : ((pl.end?.yardLine ?? yl) - yl) * dir;
+    const gain = typeof pl.statYardage === 'number' ? pl.statYardage : ((pl.end?.yardLine ?? +pl.start.yardLine) - +pl.start.yardLine) * realDir;
     const P = (d, lat) => [clampX(losX + dir * d), clampY(CY - dir * lat)];   // depth past the line, lateral to the offense's left
     const ob = /\b(ran|pushed|stepped) ob\b/i.test(t);
     const shotgun = /shotgun/i.test(raw);
@@ -660,7 +662,7 @@ const Field = (() => {
       if (best) { best.kf[best.kf.length - 1] = [1, clampX(endXY[0] + dir * 1.1), clampY(endXY[1] + 0.4)]; if (tk) tag(best, tk, defC.team.id); }
     }
     const fdD = pl.start.down > 0 ? Math.min(pl.start.distance || 0, (dir > 0 ? 100 - yl : yl)) : 0;
-    return {pl, evId, dir, losX, fdX: fdD ? losX + dir * fdD : null, O, Dd, ball, trails, endXY, result, td,
+    return {pl, evId, dir, realDir, losX, fdX: fdD ? losX + dir * fdD : null, O, Dd, ball, trails, endXY, result, td,
       ...teamColors(offC.team, defC.team),
       home, away, homeColor:'#' + (home.team.color || '333'), awayColor:'#' + (away.team.color || '333')};
   }
@@ -918,7 +920,7 @@ const Field = (() => {
     const sc = F.scene, pl = tg.pl, st = pl.start;
     drawField(sc);
     const off = st.team.id === sc.home.team.id ? sc.home.team : sc.away.team;
-    const dn = st.down > 0 ? `${['', '1st', '2nd', '3rd', '4th'][st.down]} & ${st.distance >= (sc.dir > 0 ? 100 - st.yardLine : st.yardLine) ? 'Goal' : st.distance} at ` : '';
+    const dn = st.down > 0 ? `${['', '1st', '2nd', '3rd', '4th'][st.down]} & ${st.distance >= (sc.realDir > 0 ? 100 - st.yardLine : st.yardLine) ? 'Goal' : st.distance} at ` : '';
     const hl = headline(pl);
     const prog = F.rp ? ` · play ${F.rp.i + 1} of ${F.rp.items.length}${F.rp.label ? ' · ' + F.rp.label : ''}${S.players.length ? ' · your players ' + F.rp.mine.toFixed(1) + ' pts so far' : ''}` : '';
     $('fsit').innerHTML = `<b class="${sc.td ? 'td' : ''}">${esc(off.abbreviation)} ${esc(hl.w)}</b>${esc(dn + spot(sc, +st.yardLine))} · Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}${esc(prog)}` + ((pp => pp.length ? `<span class="pp fpts">${ptsChips(pp)}</span>` : '')(playPoints(pl, +S.fmt)));

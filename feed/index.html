@@ -32,6 +32,10 @@ h1 span{color:var(--red)}
 .game .row{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:14px}
 .game .st{color:var(--mute);font-size:12px}
 .game .st.in{color:var(--red);font-weight:600}
+#views{display:flex;gap:4px;margin:2px 0 8px;background:var(--card);border-radius:12px;padding:3px;width:max-content}
+#views button{border:0;background:none;border-radius:9px;padding:6px 14px;min-height:34px;font-size:14px;font-weight:700;color:var(--mute)}
+#views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#team[hidden]{display:none}
 #filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0 12px;border-bottom:1px solid var(--line)}
 #filters button{flex:none;border:0;background:var(--card);border-radius:999px;padding:7px 14px;min-height:36px;font-size:14px;font-weight:600;color:var(--mute)}
 #filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -143,6 +147,7 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
     <div id="live"><i></i><span>Loading</span></div>
     <button id="open">Following</button>
   </div>
+  <div id="views" role="tablist"><button data-v="mine" role="tab">My feed</button><button data-v="prime" role="tab">Primetime</button></div>
   <div id="games"></div>
   <div id="filters">
     <button data-f="all" aria-pressed="true">All</button>
@@ -158,7 +163,7 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
     <div class="fhead"><div class="fsit" id="fsit"></div><button class="fbtn" id="fgame" type="button" hidden>▶ Whole game</button><button class="fbtn" id="freplay" type="button">Replay</button><button class="fbtn" id="fnext" type="button" hidden>Next</button><button class="fbtn live" id="flive" type="button" hidden>Back to live</button></div>
  <div class="fseek" id="fseekbox" hidden><span id="fseek0"></span><input type="range" id="fseek" min="0" max="1000" value="0" aria-label="Replay time"><span id="fseek1"></span></div>
     <svg id="fsvg" viewBox="-3 0 126 53.3" role="img" aria-label="Field view of the play"></svg>
-    <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. Your players' plays show only the passer and receiver, or the runner. In your favorite team's games all 22 are drawn, and everyone but the ball handlers and tackler is placed to look like a normal formation.</p>
+    <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. Your players' plays show only the passer and receiver, or the runner. In your favorite team's games, and in every Primetime game, all 22 are drawn, and everyone but the ball handlers and tackler is placed to look like a normal formation.</p>
   </section>
   </div>
   <section id="team" aria-label="My starters"></section>
@@ -205,6 +210,7 @@ const S = {
   starters: load('sl.starters', []), // [{id,slot,proj}] your fantasy lineup, from the Lineup Planner or starred here
   startWk: load('sl.startWk', null),
   fmt: load('sl.fmt', '1'),
+  view: load('sl.view', 'mine'),     // 'mine' = your follows, 'prime' = every play of the night games
   filter: 'all',
   game: null,       // selected game id or null
   week: null,       // {type,week} or null for current
@@ -460,6 +466,10 @@ $('games').addEventListener('click', e => {
 });
 $('more').addEventListener('click', () => { S.limit += 150; render(); });
 
+// Primetime = night kickoffs, 7 PM Eastern or later (Thursday, Sunday and Monday night, plus Saturday and holiday night games).
+const ET_HOUR = new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York', hour:'numeric', hourCycle:'h23'});
+const isPrime = ev => { const h = +ET_HOUR.format(new Date(ev.date)); return h >= 19 || h < 4; };
+const primeView = () => S.view === 'prime';
 const followedTeamIds = () => new Set([...S.teams.map(t => t.id), ...S.players.map(p => p.teamId)]);
 let busy = false, timer;
 async function refresh(force) {
@@ -469,7 +479,7 @@ async function refresh(force) {
     const sb = await getJSON(url);
     loadWeekMenu(sb);
     const ids = followedTeamIds();
-    S.events = (sb.events || []).filter(ev => ev.competitions[0].competitors.some(c => ids.has(c.team.id)));
+    S.events = (sb.events || []).filter(S.view === 'prime' ? isPrime : ev => ev.competitions[0].competitors.some(c => ids.has(c.team.id)));
     await Promise.all(S.events.map(async ev => {
       const state = ev.status.type.state, have = S.summaries[ev.id];
       if (state === 'pre') return;
@@ -502,7 +512,7 @@ function buildItems() {
     const home = comp.competitors.find(c => c.homeAway === 'home'), away = comp.competitors.find(c => c.homeAway === 'away');
     const teamById = Object.fromEntries(comp.competitors.map(c => [c.team.id, c.team]));
     const gameTeamIds = comp.competitors.map(c => c.team.id);
-    const teamFollowed = gameTeamIds.some(id => favTeam.has(id));
+    const teamFollowed = primeView() || gameTeamIds.some(id => favTeam.has(id));
     const ppl = S.players.filter(p => gameTeamIds.includes(p.teamId)).map(p => ({p, re:new RegExp('(?:' + nameRe(p) + '|' + fullRe(p) + ')', 'i')}));
     const drives = [...(s.drives?.previous || []), ...(s.drives?.current ? [s.drives.current] : [])];
     const seen = new Set();
@@ -549,6 +559,8 @@ function render() {
   const {items, totals} = buildItems();
   $('favTeams').innerHTML = S.teams.map(t => `<span class="chip"><img class="logo" alt="" src="${esc(safeUrl(t.logo))}"><b>${esc(t.abbr)}</b><button aria-label="Unfollow ${esc(t.name)}" data-rm="teams:${esc(t.id)}">×</button></span>`).join('') || '<span class="hint">None yet.</span>';
   $('favPlayers').innerHTML = S.players.map(p => `<span class="chip"><img class="face" alt="" src="${esc(safeUrl(p.face))}"><b>${esc(p.name)}</b>${p.id in totals ? `<span class="pts">${esc(totals[p.id].toFixed(1))}</span>` : ''}<button class="star" aria-pressed="${S.starters.some(x => x.id === p.id)}" aria-label="Starter: ${esc(p.name)}" title="Count in my starters total" data-star="${esc(p.id)}">${S.starters.some(x => x.id === p.id) ? '★' : '☆'}</button><button aria-label="Unfollow ${esc(p.name)}" data-rm="players:${esc(p.id)}">×</button></span>`).join('') || '<span class="hint">None yet.</span>';
+  $('team').hidden = primeView();
+  for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.v === S.view);
   if (!Field.live()) renderTeam(totals);
   $('open').textContent = S.players.length + S.teams.length ? `Following ${S.players.length + S.teams.length}` : 'Follow';
 
@@ -572,7 +584,8 @@ function render() {
   $('more').hidden = list.length <= S.limit;
 
   Field.update();
-  if (!S.teams.length && !S.players.length) { $('feed').innerHTML = '<li class="empty">Follow your fantasy players and teams, and their plays show up here live.<br><button data-open>Pick who to follow</button></li>'; return; }
+  if (primeView() && !S.events.length && S.loaded) { $('feed').innerHTML = '<li class="empty">No night games this week.</li>'; return; }
+  if (!primeView() && !S.teams.length && !S.players.length) { $('feed').innerHTML = '<li class="empty">Follow your fantasy players and teams, and their plays show up here live.<br><button data-open>Pick who to follow</button></li>'; return; }
   if (!shown.length) {
     const next = S.events.filter(ev => ev.status.type.state === 'pre').sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0];
     $('feed').innerHTML = `<li class="empty">${next ? 'No plays yet. Next up: ' + esc(next.shortName) + ', ' + esc(new Date(next.date).toLocaleString([], {weekday:'long', hour:'numeric', minute:'2-digit'})) + '.' : 'No plays match this view.'}</li>`;
@@ -621,7 +634,7 @@ const Field = (() => {
   // Games of a team you follow show everything: both offenses, sacks, interceptions and kicks.
   const FULL = /^(Rush|Rushing Touchdown|Pass Reception|Passing Touchdown|Sack|Pass Interception Return|Interception Return Touchdown|Punt|Kickoff|Field Goal Good|Field Goal Missed|Fumble Recovery \(Own\)|Fumble Recovery \(Opponent\))$/;
   const teamsOf = pl => [pl.start?.team?.id, ...(pl.teamParticipants || []).map(x => x.id)].filter(Boolean);
-  const favGame = pl => teamsOf(pl).some(id => S.teams.some(t => t.id === id));
+  const favGame = pl => primeView() || teamsOf(pl).some(id => S.teams.some(t => t.id === id));   // primetime tab: every game gets the full treatment
   const ok = pl => pl.start?.yardLine != null && !/\bno play\b|\bkneels\b/i.test(playText(pl)) && (favGame(pl) ? FULL.test(pl.type?.text || '') : /^(Field Goal Good|Field Goal Missed)$/.test(pl.type?.text || '') ? mine(pl) : TYPES.test(pl.type?.text || '') && mine(pl));   // your kicker's field goals count too
   const keyOf = (ev, pl) => ev + ':' + pl.id;
 
@@ -1177,9 +1190,10 @@ const Field = (() => {
   }
   function emptyMsg() {
     if (!S.loaded) return ['Loading plays…', 'Field view'];
-    if (!S.teams.length && !S.players.length) return ['Follow players to see their plays here', 'Field view'];
+    if (primeView() && !S.events.length) return ['No night games this week', 'Primetime'];
+    if (!primeView() && !S.teams.length && !S.players.length) return ['Follow players to see their plays here', 'Field view'];
     const next = S.events.filter(ev => ev.status.type.state === 'pre').sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0];
-    if (S.events.some(ev => ev.status.type.state === 'in')) return ['Waiting for your players\' next pass or run', 'Live'];
+    if (S.events.some(ev => ev.status.type.state === 'in')) return [primeView() ? 'Waiting for the next play' : 'Waiting for your players\' next pass or run', 'Live'];
     if (next) return ['Next up: ' + next.shortName + ', ' + new Date(next.date).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}), 'No plays yet'];
     return ['No passes or runs by your players this week', 'Field view'];
   }
@@ -1204,6 +1218,7 @@ const Field = (() => {
   $('flive').addEventListener('click', () => { if (F.multi) { stopLive(); return; } if (F.rp) { stopReplay(); return; } F.pin = null; F.key = null; update(); for (const b of $('feed').querySelectorAll('[data-watch]')) b.setAttribute('aria-pressed', 'false'); });
   return {
     ok, update,
+    reset: () => { stopReplay(true); stopLive(true); F.pin = null; F.key = null; },
     pinned: () => F.pin,
     replay: startReplay,
     replayDay: startDay,
@@ -1290,7 +1305,14 @@ $('impgo').addEventListener('click', () => {
   if (!list.length) return;
   importPlayers(list).then(() => { $('implist').value = ''; $('imp').open = false; }).catch(e => { $('impmsg').textContent = 'Import failed: ' + e.message; $('impmsg').hidden = false; });
 });
+function setView(v) {
+  if (v !== 'mine' && v !== 'prime') return;
+  if (v !== S.view) { S.view = v; save('sl.view', v); S.game = null; S.events = []; S.first = true; S.seen.clear(); S.limit = 150; S.loaded = false; Field.reset(); }
+  render(); refresh(true);
+}
+$('views').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setView(b.dataset.v); });
 function importFromHash() {
+  if (/^#(primetime|prime)$/.test(location.hash)) { setView('prime'); return; }
   const rp = location.hash.match(/^#replay=(\d+)/);
   if (rp) { Field.replay(rp[1]); return; }
   const rd = location.hash.match(/^#replayday=(\d{8}|last-sunday)/);

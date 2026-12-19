@@ -785,9 +785,11 @@ const Field = (() => {
   function nextReplay() {
     const rp = F.rp; if (!rp) return;
     clearTimeout(rp.timer);
-    if (rp.i + 1 >= rp.plays.length) { stopReplay(); return; }
+    if (rp.i + 1 >= rp.items.length) { stopReplay(); return; }
     rp.i++;
-    show({ev:rp.ev, pl:rp.plays[rp.i], sum:rp.sum}, true);
+    const it = rp.items[rp.i];
+    for (const x of playPoints(it.pl, +S.fmt)) if (x.mine) rp.mine = Math.round((rp.mine + x.v) * 10) / 10;
+    show(it, true);
     if (reduce.matches) queueNext(2500);
   }
   async function startReplay(evId) {
@@ -799,10 +801,34 @@ const Field = (() => {
     for (const d of [...(sum.drives?.previous || []), ...(sum.drives?.current ? [sum.drives.current] : [])])
       for (const pl of d.plays || []) { if (seen.has(pl.id)) continue; seen.add(pl.id); if (TYPES.test(pl.type?.text || '') && pl.start?.yardLine != null && pl.start?.team?.id && !/\bno play\b|\bkneels\b/i.test(playText(pl))) plays.push(pl); }
     if (!plays.length) { $('fsit').innerHTML = '<b>No passes or runs in that game yet.</b>'; return; }
-    F.rp = {ev:evId, sum, plays, i:-1, timer:0};
+    F.rp = {items:plays.map(pl => ({ev:evId, pl, sum})), i:-1, timer:0, mine:0, label:''};
     if (!rosterIdx) { try { await loadIndex(); } catch {} }
     toField();
     nextReplay();
+  }
+  // Replay one day of football (say last Sunday): only your teams' and players' passes and runs, across all their games, in the order they happened.
+  async function startDay(ymd) {
+    stopReplay(true);
+    $('fsit').innerHTML = '<b>Loading that day\'s games…</b>';
+    try {
+      const sb = await getJSON(API + 'scoreboard?dates=' + ymd);
+      const ids = followedTeamIds();
+      const evs = (sb.events || []).filter(ev => ev.status.type.state !== 'pre' && ev.competitions[0].competitors.some(c => ids.has(c.team.id)));
+      if (!evs.length) { $('fsit').innerHTML = '<b>None of your teams or players played that day.</b>'; return; }
+      const items = [];
+      await Promise.all(evs.map(async ev => {
+        const sum = await getJSON(API + 'summary?event=' + ev.id), seen = new Set();
+        for (const d of [...(sum.drives?.previous || []), ...(sum.drives?.current ? [sum.drives.current] : [])])
+          for (const pl of d.plays || []) { if (seen.has(pl.id)) continue; seen.add(pl.id); if (ok(pl)) items.push({ev:ev.id, pl, sum, t:Date.parse(pl.wallclock || 0) || 0}); }
+      }));
+      items.sort((a, b) => a.t - b.t || (+a.pl.sequenceNumber || 0) - (+b.pl.sequenceNumber || 0));
+      if (!items.length) { $('fsit').innerHTML = '<b>No passes or runs by your players that day.</b>'; return; }
+      const day = new Date(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8)).toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'});
+      F.rp = {items, i:-1, timer:0, mine:0, label:day + ', ' + evs.length + ' game' + (evs.length === 1 ? '' : 's')};
+      if (!rosterIdx) { try { await loadIndex(); } catch {} }
+      toField();
+      nextReplay();
+    } catch (e) { $('fsit').innerHTML = '<b>Could not load that day.</b>' + esc(e.message); }
   }
   function stopReplay(quiet) {
     if (!F.rp) return;
@@ -828,7 +854,7 @@ const Field = (() => {
     const off = st.team.id === sc.home.team.id ? sc.home.team : sc.away.team;
     const dn = st.down > 0 ? `${['', '1st', '2nd', '3rd', '4th'][st.down]} & ${st.distance >= (sc.dir > 0 ? 100 - st.yardLine : st.yardLine) ? 'Goal' : st.distance} at ` : '';
     const hl = headline(pl);
-    const prog = F.rp ? ` · play ${F.rp.i + 1} of ${F.rp.plays.length}` : '';
+    const prog = F.rp ? ` · play ${F.rp.i + 1} of ${F.rp.items.length}${F.rp.label ? ' · ' + F.rp.label : ''}${S.players.length ? ' · your players ' + F.rp.mine.toFixed(1) + ' pts so far' : ''}` : '';
     $('fsit').innerHTML = `<b class="${sc.td ? 'td' : ''}">${esc(off.abbreviation)} ${esc(hl.w)}</b>${esc(dn + spot(sc, +st.yardLine))} · Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}${esc(prog)}` + ((pp => pp.length ? `<span class="pp fpts">${ptsChips(pp)}</span>` : '')(playPoints(pl, +S.fmt)));
     svg.setAttribute('aria-label', 'Field view: ' + (pl.text || ''));
     buttons();
@@ -881,6 +907,7 @@ const Field = (() => {
     ok, update,
     pinned: () => F.pin,
     replay: startReplay,
+    replayDay: startDay,
     pin(k) { stopReplay(true); F.pin = k; F.key = null; update(); toField(); },
   };
 })();
@@ -961,6 +988,12 @@ $('impgo').addEventListener('click', () => {
 function importFromHash() {
   const rp = location.hash.match(/^#replay=(\d+)/);
   if (rp) { Field.replay(rp[1]); return; }
+  const rd = location.hash.match(/^#replayday=(\d{8}|last-sunday)/);
+  if (rd) {
+    let ymd = rd[1];
+    if (ymd === 'last-sunday') { const d = new Date(); d.setDate(d.getDate() - (d.getDay() || 7)); ymd = '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); }
+    Field.replayDay(ymd); return;
+  }
   const m = location.hash.match(/^#import=([^&]*)(?:&fmt=([\d.]+))?/);
   if (!m) return;
   const sm = location.hash.match(/&start=([^&]*)/), wm = location.hash.match(/&wk=(\d+)/);

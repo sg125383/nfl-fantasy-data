@@ -449,6 +449,7 @@ const Field = (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const F = {pin:null, key:null, raf:0, scene:null, start:0, indexAsked:false};
   const NAME = "[A-Z][A-Za-z']*\\.\\s?[A-Z][A-Za-z'\\-]+(?:\\s(?:Jr|Sr|II|III|IV)\\.?)?";
+  const PURSUE = [0, 0, 0, 0, 0.62, 0.8, 0.68, 0.55, 0.74, 0.86, 0.6];
   const TYPES = /^(Rush|Rushing Touchdown|Pass Reception|Passing Touchdown|Pass Incompletion)$/;
   const playText = pl => { let t = pl.text || ''; const r = t.search(/REVERSED\.\s*/i); if (r >= 0) t = t.slice(r).replace(/^REVERSED\.\s*/i, ''); return t; };
   // Offense only: passes and runs by a team you follow (or the team of a player you follow).
@@ -556,7 +557,7 @@ const Field = (() => {
       // Defense: rush the passer, then close on the ball.
       Dd.forEach((p, k) => {
         if (k < 4) go(p, [0.38, lerp([p.x0, p.y0], pos(QB, .38), 0.55)], [1, lerp([p.x0, p.y0], endXY, 0.3)]);
-        else go(p, [tCatch, lerp([p.x0, p.y0], catchXY, k > 6 ? 0.55 : 0.4)], [1, lerp([p.x0, p.y0], endXY, 0.7)]);
+        else go(p, [tCatch, lerp([p.x0, p.y0], catchXY, k > 6 ? 0.55 : 0.4)], [1, lerp([p.x0, p.y0], endXY, PURSUE[k])]);
       });
     } else {
       const m = t.match(/(left|right)\s+(end|tackle|guard)|up the middle/i);
@@ -585,7 +586,7 @@ const Field = (() => {
       trails.push({p:R, t0:tH, t1:1, kind:'run'});
       carrier = R;
       result = td ? 'Touchdown' : `${gain > 0 ? '+' : ''}${gain} yds`;
-      Dd.forEach((p, k) => go(p, [0.4, lerp([p.x0, p.y0], P(0.5, hole), k < 4 ? 0.4 : 0.25)], [1, lerp([p.x0, p.y0], endXY, k < 4 ? 0.45 : k < 7 ? 0.75 : 0.6)]));
+      Dd.forEach((p, k) => go(p, [0.4, lerp([p.x0, p.y0], P(0.5, hole), k < 4 ? 0.4 : 0.25)], [1, lerp([p.x0, p.y0], endXY, k < 4 ? 0.35 + k * 0.06 : PURSUE[k])]));
     }
     // The tackler named in the play text closes onto the ball carrier.
     if (carrier && !td) {
@@ -670,7 +671,7 @@ const Field = (() => {
     });
     if (t >= 1 && !sc.res.firstChild) {
       const [x, y] = sc.endXY, w = sc.result.length * 1.25 + 2.4;
-      const cx = Math.max(sc.vx + w / 2 + 1, Math.min(sc.vx + sc.vw - w / 2 - 1, x)), cy = y > 8 ? y - 5.2 : y + 5.2;
+      const cy0 = 0; const cx = Math.max(sc.vx + w / 2 + 1, Math.min(sc.vx + sc.vw - w / 2 - 1, x)), cy = y > 9 ? y - 6.2 : y + 5.2;
       el('rect', {x:cx - w / 2, y:cy - 1.6, width:w, height:3.2, rx:.8, fill:sc.td ? '#e8251a' : '#0e1013'}, sc.res);
       el('text', {x:cx, y:cy, 'font-size':1.9, 'font-weight':800, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.1}, sc.res, sc.result.toUpperCase());
       sc.res.setAttribute('opacity', 1);

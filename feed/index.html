@@ -364,7 +364,7 @@ function summaryPoints(play, t, p, ppr) {
 // only the yards gained up to the foul. Returns those yards, or null when no such foul.
 function footYards(play, t) {
   const m = t.match(/PENALTY on ([A-Z]{2,3})-[^,]*,\s*([^,]+),\s*\d+ yards?,\s*enforced at ([A-Z]{2,3} )?(\d+)/i);
-  if (!m || /no play/i.test(t) || /defensive|roughing|unnecessary|face mask|horse|taunt|unsportsmanlike|personal|neutral|offside|encroach|illegal contact/i.test(m[2])) return null;
+  if (!m || /no play/i.test(t) || /defensive|roughing the passer|neutral zone|offside|encroach|illegal contact/i.test(m[2])) return null;
   // Play text uses old gamebook codes (ARZ, BLT, CLV, HST) where the spot text uses ARI, BAL, CLE, HOU.
   const AB = x => ({ARZ:'ARI', BLT:'BAL', CLV:'CLE', HST:'HOU', LA:'LAR', SL:'LAR', SD:'LAC', OAK:'LV', JAC:'JAX', WAS:'WSH'})[x] || x;
   const st = play.start || {}, ytez = st.yardsToEndzone, ps = (st.possessionText || '').match(/^([A-Z]{2,3})\s+(\d+)/);
@@ -394,13 +394,14 @@ function fantasy(play, p, ppr) {
   // Punts and kickoffs: return yards don't score, but a returner's lost fumble does.
   if (KICK.test(t)) {
     const kept = play.start?.team?.id && play.end?.team?.id === play.start.team.id;
-    return kept && new RegExp(N + '[^.]*\\.(?:\\s*\\([^)]*\\))?\\s*FUMBLES\\b[^.]*recovered by', 'i').test(t.replace(/\([^)]*\)/g, '')) ? -2 : 0;
+    const tt = t.replace(/\([^)]*\)/g, '');
+    return kept && (new RegExp(N + '[^.]*\\.\\s*FUMBLES\\b[^.]*recovered by', 'i').test(tt) || new RegExp(N + '\\s+MUFFS\\b[^.]*recovered by', 'i').test(tt)) ? -2 : 0;
   }
   // A touchdown counts for the offense only if the defense did not take the ball first.
   const td = /touchdown/i.test(t) && !/touchdown nullified/i.test(t) && !/(intercepted|recovered) by[^]*touchdown/i.test(t);
   const foot = footYards(play, t);
   const changed = play.start?.team?.id && play.end?.team?.id && play.start.team.id !== play.end.team.id;
-  const lost = /fumbles/i.test(t) && /recovered by/i.test(t) &&
+  const lost = /fumbles[^.]*touchback/i.test(t) || /fumbles/i.test(t) && /recovered by/i.test(t) &&
     (/opponent|return touchdown/i.test(type) || (changed && !/punt|kickoff|interception|field goal/i.test(type) && !/intercepted/i.test(t)));
   const yds = from => { const m = from.match(/for (-?\d+) yards?|for (no gain)/i); const v = m ? (m[2] ? 0 : +m[1]) : 0; return foot != null && foot < v ? foot : v; };
   const lead = '(?:^|\\.\\s+)\\s*(?:\\([^)]*\\)\\s*)*';
@@ -419,15 +420,15 @@ function fantasy(play, p, ppr) {
   } else if ((m = o.match(new RegExp('pass\\s+(?!incomplete)[^.]*?\\bto\\s+' + N + '(.*)', 'i')))) {
     // After a lateral the receiver keeps only his own yards and the touchdown goes with the ball.
     const lat = m[1].search(/\blateral to\b/i), mine = lat >= 0 ? m[1].slice(0, lat) : m[1];
-    pts += ppr + yds(mine) * 0.1; if (td && lat < 0) pts += 6; touched = true;
+    pts += ppr + yds(mine) * 0.1; if (td && lat < 0) pts += 6; touched = lat < 0;
   } else if ((m = o.match(new RegExp('lateral to\\s+' + N + '(.*)', 'i')))) {
     const lat = m[1].search(/\blateral to\b/i), mine = lat >= 0 ? m[1].slice(0, lat) : m[1];
-    pts += yds(mine) * 0.1; if (td && lat < 0) pts += 6; touched = true;
+    pts += yds(mine) * 0.1; if (td && lat < 0) pts += 6; touched = lat < 0;
   } else if ((m = o.match(new RegExp(lead + N + '(?!\\s+(?:pass|punts|kicks|sacked|\\d+ yard field goal|extra point))(.*)', 'i'))) && /rush|fumble|touchdown/i.test(type)) {
     // A runner who fumbles, picks it up and keeps going gets both legs.
     const legs = [...o.matchAll(new RegExp(N + '\\s+(?:scrambles\\s+)?(?:to|up|left|right)\\b[^.]*?for (-?\\d+) yards?', 'gi'))];
     const lat = m[1].search(/\blateral to\b/i), mine = lat >= 0 ? m[1].slice(0, lat) : m[1];
-    pts += (legs.length > 1 && /and recovers/i.test(o) ? legs.reduce((a, l) => a + +l[1], 0) : yds(mine)) * 0.1; if (td && lat < 0) pts += 6; touched = true;
+    pts += (legs.length > 1 && /and recovers/i.test(o) ? legs.reduce((a, l) => a + +l[1], 0) : yds(mine)) * 0.1; if (td && lat < 0) pts += 6; touched = lat < 0;
   }
   if (new RegExp(N + '\\s+\\d+ yard field goal is good', 'i').test(t)) pts += 3;
   if (new RegExp(N + '\\s+extra point is good', 'i').test(t)) pts += 1;

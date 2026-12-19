@@ -85,6 +85,18 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
 #impgo{margin-top:8px;min-height:44px;padding:8px 16px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
 #impmsg{color:var(--ink)}
 .note{font-size:12px;color:var(--mute);margin-top:20px}
+#field{background:var(--card);border-radius:18px;padding:12px 12px 10px;margin-bottom:12px}
+.fhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.fsit{margin-right:auto;font-size:13px;color:var(--mute);line-height:1.3}
+.fsit b{display:block;color:var(--ink);font:700 15px/1.25 "Inter Tight",Inter,sans-serif}
+.fsit b.td{color:var(--red)}
+.fbtn{flex:none;border:0;background:var(--bg);border-radius:999px;min-height:36px;padding:6px 12px;font-size:14px;font-weight:600}
+.fbtn.live{background:var(--red);color:#fff}
+#fsvg{display:block;width:100%;height:auto;border-radius:10px;background:#2b7535;touch-action:manipulation}
+#fsvg text{font-family:"Inter Tight",Inter,sans-serif;pointer-events:none}
+.fcap{font-size:12px;color:var(--mute);margin:8px 2px 0}
+.watch{border:0;background:var(--bg);border-radius:999px;padding:3px 10px;min-height:30px;font-size:13px;font-weight:600;color:var(--ink)}
+.watch[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 </style>
 </head>
 <body>
@@ -104,6 +116,11 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
 </div></header>
 <main class="wrap">
   <p id="err" hidden></p>
+  <section id="field" hidden aria-label="Field view">
+    <div class="fhead"><div class="fsit" id="fsit"></div><button class="fbtn" id="freplay" type="button">Replay</button><button class="fbtn live" id="flive" type="button" hidden>Back to live</button></div>
+    <svg id="fsvg" viewBox="0 0 120 53.3" role="img" aria-label="Field view of the play"></svg>
+    <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. The other players' spots are illustrative.</p>
+  </section>
   <ol id="feed"></ol>
   <button id="more" hidden>Show more</button>
 </main>
@@ -165,7 +182,7 @@ async function loadIndex() {
   if (rosterLoading) return rosterLoading;
   rosterLoading = (async () => {
     const cached = load('sl.index', null);
-    if (cached && Date.now() - cached.t < 12 * 3600e3 && cached.teams?.length) { teamList = cached.teams; rosterIdx = cached.list; return; }
+    if (cached && cached.v === 2 && Date.now() - cached.t < 12 * 3600e3 && cached.teams?.length) { teamList = cached.teams; rosterIdx = cached.list; return; }
     const teams = [], out = [];
     await Promise.all(TEAM_IDS.map(async id => {
       try {
@@ -174,14 +191,14 @@ async function loadIndex() {
         teams.push(t);
         for (const g of j.athletes || []) {
           if (g.position === 'practiceSquad') continue;
-          for (const a of g.items || []) out.push({id:a.id, name:a.displayName, first:a.firstName || '', last:a.lastName || '', pos:a.position?.abbreviation || '', teamId:t.id, teamAbbr:t.abbr, face:a.headshot?.href || ''});
+          for (const a of g.items || []) out.push({id:a.id, name:a.displayName, first:a.firstName || '', last:a.lastName || '', pos:a.position?.abbreviation || '', teamId:t.id, teamAbbr:t.abbr, face:a.headshot?.href || '', num:a.jersey || ''});
         }
       } catch {}
     }));
     if (!teams.length) { rosterLoading = null; throw new Error('team rosters did not load'); }
     teams.sort((a, b) => a.name.localeCompare(b.name));
     teamList = teams; rosterIdx = out;
-    if (teams.length === 32) save('sl.index', {t:Date.now(), teams, list:out});
+    if (teams.length === 32) save('sl.index', {v:2, t:Date.now(), teams, list:out});
   })();
   return rosterLoading;
 }
@@ -393,6 +410,7 @@ function render() {
   const shown = list.slice(0, S.limit);
   $('more').hidden = list.length <= S.limit;
 
+  Field.update();
   if (!S.teams.length && !S.players.length) { $('feed').innerHTML = '<li class="empty">Follow your fantasy players and teams, and their plays show up here live.<br><button data-open>Pick who to follow</button></li>'; return; }
   if (!shown.length) {
     const next = S.events.filter(ev => ev.status.type.state === 'pre').sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0];
@@ -407,8 +425,10 @@ function render() {
     let txt = esc((pl.text || '').replace(/^\s*(\([^)]*\)\s*)+/, ''));
     for (const h of i.hits) txt = txt.replace(new RegExp(nameRe(h.p).replace(/'/g, '(?:\'|&#39;)'), 'gi'), m => `<mark>${m}</mark>`);
     const hl = headline(pl);
+    const fk = i.ev + ':' + pl.id;
+    const watch = Field.ok(pl) ? `<button class="watch" data-watch="${esc(fk)}" aria-pressed="${Field.pinned() === fk}">▶ Field</button>` : '';
     const pts = star && star.v ? `<span class="pts${star.v >= 6 ? ' up' : ''}">${star.v > 0 ? '+' : ''}${esc(star.v.toFixed(1))}</span>` : '';
-    return `<li class="play${fresh ? ' new' : ''}">${pic}<div class="hd"><b>${esc(who)}</b><span class="what${hl.td ? ' td' : ''}">${esc(hl.w)}</span><time>${esc(ago(i.t))}</time></div><p class="txt">${txt}</p><div class="ft"><span>${esc(i.away.team.abbreviation)} ${esc(pl.awayScore ?? '')} – ${esc(i.home.team.abbreviation)} ${esc(pl.homeScore ?? '')}</span><span>Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}</span>${pts}</div></li>`;
+    return `<li class="play${fresh ? ' new' : ''}">${pic}<div class="hd"><b>${esc(who)}</b><span class="what${hl.td ? ' td' : ''}">${esc(hl.w)}</span><time>${esc(ago(i.t))}</time></div><p class="txt">${txt}</p><div class="ft"><span>${esc(i.away.team.abbreviation)} ${esc(pl.awayScore ?? '')} – ${esc(i.home.team.abbreviation)} ${esc(pl.homeScore ?? '')}</span><span>Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}</span>${pts}${watch}</div></li>`;
   }).join('');
   for (const i of items) S.seen.add(i.pl.id);
   S.first = false;
@@ -416,8 +436,303 @@ function render() {
 $('open').addEventListener('click', () => { try { $('sheet').showModal(); } catch { $('sheet').setAttribute('open', ''); } });
 $('close').addEventListener('click', () => $('sheet').close());
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').close(); });
-$('feed').addEventListener('click', e => { if (e.target.closest('[data-open]')) $('open').click(); });
+$('feed').addEventListener('click', e => {
+  if (e.target.closest('[data-open]')) $('open').click();
+  const w = e.target.closest('[data-watch]');
+  if (w) { Field.pin(w.dataset.watch); for (const b of $('feed').querySelectorAll('[data-watch]')) b.setAttribute('aria-pressed', b === w); }
+});
 addEventListener('claude:export', e => e.detail?.setRows?.('#feed', buildItems().items.map(i => ({Game: i.away.team.abbreviation + ' @ ' + i.home.team.abbreviation, Quarter: 'Q' + (i.pl.period?.number ?? ''), Clock: i.pl.clock?.displayValue || '', Play: i.pl.text || ''}))));
+// ---------- field view: a top-down drawing of each pass or run ----------
+const Field = (() => {
+  const SVGNS = 'http://www.w3.org/2000/svg', CY = 26.65, D = 4400, SNAP = 0.12;
+  const svg = $('fsvg');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const F = {pin:null, key:null, raf:0, scene:null, start:0, indexAsked:false};
+  const NAME = "[A-Z][A-Za-z']*\\.\\s?[A-Z][A-Za-z'\\-]+(?:\\s(?:Jr|Sr|II|III|IV)\\.?)?";
+  const PURSUE = [0, 0, 0, 0, 0.62, 0.8, 0.68, 0.55, 0.74, 0.86, 0.6];
+  const TYPES = /^(Rush|Rushing Touchdown|Pass Reception|Passing Touchdown|Pass Incompletion)$/;
+  const playText = pl => { let t = pl.text || ''; const r = t.search(/REVERSED\.\s*/i); if (r >= 0) t = t.slice(r).replace(/^REVERSED\.\s*/i, ''); return t; };
+  // Offense only: passes and runs by a team you follow (or the team of a player you follow).
+  const mine = pl => {
+    const off = pl.start?.team?.id, t = playText(pl);
+    return S.teams.some(x => x.id === off) || S.players.some(p => p.teamId === off && new RegExp(nameRe(p), 'i').test(t));
+  };
+  const ok = pl => TYPES.test(pl.type?.text || '') && pl.start?.yardLine != null && !/\bno play\b|\bkneels\b/i.test(playText(pl)) && mine(pl);
+  const keyOf = (ev, pl) => ev + ':' + pl.id;
+
+  function playsOf(ev) {
+    const s = S.summaries[ev.id]; if (!s) return [];
+    const out = [], seen = new Set();
+    for (const d of [...(s.drives?.previous || []), ...(s.drives?.current ? [s.drives.current] : [])])
+      for (const pl of d.plays || []) { if (seen.has(pl.id)) continue; seen.add(pl.id); if (ok(pl)) out.push(pl); }
+    return out;
+  }
+  function target() {
+    const evs = S.events.filter(ev => !S.game || ev.id === S.game);
+    if (F.pin) {
+      const [e, id] = F.pin.split(':'), ev = evs.find(x => x.id === e);
+      const pl = ev && playsOf(ev).find(p => p.id === id);
+      if (pl) return {ev:e, pl};
+      F.pin = null;
+    }
+    let best = null;
+    for (const ev of evs) {
+      const ps = playsOf(ev), pl = ps[ps.length - 1]; if (!pl) continue;
+      const t = Date.parse(pl.wallclock || pl.modified || 0) || 0;
+      if (!best || t > best.t) best = {ev:ev.id, pl, t};
+    }
+    return best;
+  }
+
+  // ---------- geometry helpers ----------
+  const clampX = x => Math.max(0.8, Math.min(119.2, x)), clampY = y => Math.max(1.4, Math.min(51.9, y));
+  const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  const ease = u => u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+  function at(kf, t) {
+    if (t <= kf[0][0]) return [kf[0][1], kf[0][2]];
+    for (let i = 1; i < kf.length; i++) { const a = kf[i - 1], b = kf[i]; if (t <= b[0]) { const u = ease((t - a[0]) / ((b[0] - a[0]) || 1)); return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; } }
+    const l = kf[kf.length - 1]; return [l[1], l[2]];
+  }
+  const lastName = tok => (tok || '').replace(/^[^.]*\.\s?/, '');
+  const tokCache = {};
+  function rosterFind(tok, teamId) {
+    if (!rosterIdx || !tok) return null;
+    const k = teamId + '|' + tok; if (k in tokCache) return tokCache[k];
+    return tokCache[k] = rosterIdx.find(p => p.teamId === teamId && new RegExp('^' + nameRe(p) + '$', 'i').test(tok)) || null;
+  }
+  const followed = (tok, teamId) => tok && S.players.some(p => p.teamId === teamId && new RegExp('^' + nameRe(p) + '$', 'i').test(tok));
+
+  // ---------- build one play as moving circles ----------
+  function build(evId, pl) {
+    const s = S.summaries[evId], comp = s.header.competitions[0];
+    const offId = pl.start.team.id;
+    const offC = comp.competitors.find(c => c.team.id === offId), defC = comp.competitors.find(c => c.team.id !== offId);
+    const home = comp.competitors.find(c => c.homeAway === 'home'), away = comp.competitors.find(c => c.homeAway === 'away');
+    const dir = offC.homeAway === 'home' ? 1 : -1;   // ESPN yard lines run from the home goal line (0) to the away goal line (100)
+    const yl = +pl.start.yardLine, losX = 10 + yl;
+    const raw = playText(pl), t = raw.replace(/^\s*(\([^)]*\)\s*)+/, '');
+    const type = pl.type.text, td = /touchdown/i.test(type) || /TOUCHDOWN/.test(t) && !/(intercepted|recovered) by/i.test(t);
+    const gain = typeof pl.statYardage === 'number' ? pl.statYardage : ((pl.end?.yardLine ?? yl) - yl) * dir;
+    const P = (d, lat) => [clampX(losX + dir * d), clampY(CY - dir * lat)];   // depth past the line, lateral to the offense's left
+    const ob = /\b(ran|pushed|stepped) ob\b/i.test(t);
+    const shotgun = /shotgun/i.test(raw);
+    const mk = (side, xy, i) => ({side, i, x0:xy[0], y0:xy[1], kf:[[0, xy[0], xy[1]], [SNAP, xy[0], xy[1]]]});
+    const O = [[-1,-4],[-1,-2],[-1,0],[-1,2],[-1,4], shotgun ? [-5,0] : [-1.6,0], shotgun ? [-5,-2] : [-7,0], [-1.2,-6.5], [-1,18], [-1,-17], [-1.5,-11]].map((d, i) => mk('o', P(...d), i));
+    const Dd = [[1,5],[1,1.8],[1,-1.8],[1,-5],[5,5],[5,0],[5,-5],[6.5,18],[6.5,-17],[12,8],[12,-8]].map((d, i) => mk('d', P(...d), i));
+    const go = (p, ...pts) => { for (const [tt, xy] of pts) p.kf.push([tt, xy[0], xy[1]]); };
+    const pos = (p, tt) => at(p.kf, tt);
+    const tag = (p, tok, teamId) => { if (!tok) return; const r = rosterFind(tok, teamId); p.key = true; p.label = lastName(tok); p.num = r?.num || ''; p.hl = followed(tok, teamId); };
+    const ball = [], trails = [];
+    let carrier, endXY, result = '';
+    const QB = O[5], RB = O[6];
+    ball.push({t0:0, t1:SNAP, hold:P(0, 0)});
+
+    if (/^Pass/.test(type) || /pass/i.test(type) && !/rush/i.test(type)) {
+      const m = t.match(/pass (?:(short|deep)\s+)?(?:(left|middle|right)\b)?/i) || [];
+      const deep = /deep/i.test(m[1] || ''), side = (m[2] || 'middle').toLowerCase();
+      const inc = /incompletion/i.test(type) || /incomplete/i.test(t);
+      const passer = (t.match(new RegExp('^(' + NAME + ')\\s+pass', 'i')) || [])[1];
+      const rec = (t.match(new RegExp('(?:to|for)\\s+(' + NAME + ')')) || [])[1];
+      const rPos = rosterFind(rec, offId)?.pos || '';
+      const lat = side === 'left' ? (deep ? 15 : 11) : side === 'right' ? (deep ? -15 : -11) : (deep ? 3 : 0);
+      let ri = rPos === 'RB' || rPos === 'FB' ? 6 : rPos === 'TE' ? 7 : side === 'left' ? 8 : side === 'right' ? (deep ? 9 : 10) : (deep ? 10 : 7);
+      const R = O[ri];
+      const cd = inc ? (deep ? 22 : 7) : deep ? (gain <= 18 ? gain : Math.max(18, gain * 0.7)) : (gain <= 6 ? gain : Math.max(5, gain * 0.35));
+      const catchXY = P(cd, lat);
+      const tThrow = 0.4, tCatch = deep ? 0.68 : 0.58;
+      go(QB, [0.32, P(shotgun ? -7 : -7.5, 0)], [1, P(shotgun ? -6.5 : -7, 0)]);
+      if (ri !== 6) go(RB, [0.4, P(-4, RB === R ? 0 : -3)], [1, P(-2.5, -4)]);
+      for (const k of [0,1,2,3,4]) go(O[k], [0.32, [O[k].x0 - dir * 1.4, O[k].y0]]);
+      for (const k of [7,8,9,10]) if (k !== ri) { const lt = (CY - O[k].y0) * dir; go(O[k], [0.6, P(10, lt * 0.85)], [1, P(12, lt * 0.8)]); }
+      const endD = inc ? cd + 1 : gain + (td ? 2.5 : 0);
+      endXY = P(endD, ob ? Math.sign(lat || 1) * 27 : lat * (inc ? 1.05 : 0.65));
+      go(R, [tCatch, catchXY], [1, endXY]);
+      tag(QB, passer, offId); tag(R, rec, offId);
+      ball.push({t0:SNAP, t1:SNAP + .05, fly:[P(0,0), pos(QB, SNAP + .05)], h:0.3});
+      ball.push({t0:SNAP + .05, t1:tThrow, follow:QB});
+      ball.push({t0:tThrow, t1:tCatch, fly:[pos(QB, tThrow), catchXY], h:Math.min(9, 2 + Math.hypot(catchXY[0] - pos(QB, tThrow)[0], catchXY[1] - pos(QB, tThrow)[1]) * 0.18)});
+      if (inc) { const land = P(cd + 3, lat * 1.1); ball.push({t0:tCatch, t1:tCatch + .1, fly:[catchXY, land], h:1}); ball.push({t0:tCatch + .1, t1:1, hold:land}); }
+      else ball.push({t0:tCatch, t1:1, follow:R});
+      trails.push({p:R, t0:SNAP, t1:tCatch, kind:'route'});
+      trails.push({ball:true, t0:tThrow, t1:tCatch, kind:'pass'});
+      if (!inc) trails.push({p:R, t0:tCatch, t1:1, kind:'run'});
+      carrier = inc ? null : R;
+      result = inc ? 'Incomplete' : td ? 'Touchdown' : `${gain > 0 ? '+' : ''}${gain} yds`;
+      // Defense: rush the passer, then close on the ball.
+      Dd.forEach((p, k) => {
+        if (k < 4) go(p, [0.38, lerp([p.x0, p.y0], pos(QB, .38), 0.55)], [1, lerp([p.x0, p.y0], endXY, 0.3)]);
+        else go(p, [tCatch, lerp([p.x0, p.y0], catchXY, k > 6 ? 0.55 : 0.4)], [1, lerp([p.x0, p.y0], endXY, PURSUE[k])]);
+      });
+    } else {
+      const m = t.match(/(left|right)\s+(end|tackle|guard)|up the middle/i);
+      const scr = /scrambles/i.test(t);
+      const side = m?.[1]?.toLowerCase(), gap = m?.[2]?.toLowerCase();
+      const hole = (side === 'right' ? -1 : 1) * (gap === 'end' ? 9 : gap === 'tackle' ? 4.5 : gap === 'guard' ? 2 : 0);
+      const rusher = (t.match(new RegExp('^(' + NAME + ')')) || [])[1];
+      const rPos = rosterFind(rusher, offId)?.pos || '';
+      const ri = scr || rPos === 'QB' ? 5 : rPos === 'WR' ? 8 : 6;
+      const R = O[ri];
+      endXY = P(gain + (td ? 2.5 : 0), ob ? Math.sign(hole || 1) * 27 : hole * 1.3);
+      for (const k of [0,1,2,3,4]) go(O[k], [0.4, [O[k].x0 + dir * 1.5, O[k].y0]], [1, [O[k].x0 + dir * 2.2, O[k].y0]]);
+      for (const k of [7,8,9,10]) if (k !== ri) go(O[k], [0.6, [O[k].x0 + dir * 4, O[k].y0]], [1, [O[k].x0 + dir * 5, O[k].y0]]);
+      let tH = 0.28;
+      if (ri === 5) { go(R, [scr ? 0.32 : 0.3, P(scr ? -6 : -1, scr ? hole * 0.5 : hole * 0.5)], [0.48, P(0.5, hole)], [1, endXY]); tH = SNAP + .05; }
+      else {
+        if (ri === 8) go(R, [0.28, P(-3, 3)]);
+        else go(R, [0.28, P(shotgun ? -4.5 : -5, hole * 0.3)]);
+        go(R, [0.45, P(0.5, hole)], [1, endXY]);
+        go(QB, [0.28, ri === 8 ? P(-4, 1) : P(shotgun ? -5 : -4.5, hole * 0.25)], [1, P(-5.5, -hole * 0.3)]);
+      }
+      tag(R, rusher, offId);
+      ball.push({t0:SNAP, t1:SNAP + .05, fly:[P(0,0), pos(QB, SNAP + .05)], h:0.3});
+      if (ri !== 5) { ball.push({t0:SNAP + .05, t1:tH, follow:QB}); }
+      ball.push({t0:tH, t1:1, follow:R});
+      trails.push({p:R, t0:tH, t1:1, kind:'run'});
+      carrier = R;
+      result = td ? 'Touchdown' : `${gain > 0 ? '+' : ''}${gain} yds`;
+      Dd.forEach((p, k) => go(p, [0.4, lerp([p.x0, p.y0], P(0.5, hole), k < 4 ? 0.4 : 0.25)], [1, lerp([p.x0, p.y0], endXY, k < 4 ? 0.35 + k * 0.06 : PURSUE[k])]));
+    }
+    // The tackler named in the play text closes onto the ball carrier.
+    if (carrier && !td) {
+      const tk = (t.match(new RegExp('\\((' + NAME + ')')) || [])[1];
+      let best = null, bd = 1e9;
+      for (const p of Dd) { const e = p.kf[p.kf.length - 1], dd = Math.hypot(e[1] - endXY[0], e[2] - endXY[1]); if (dd < bd) { bd = dd; best = p; } }
+      if (best) { best.kf[best.kf.length - 1] = [1, clampX(endXY[0] + dir * 1.1), clampY(endXY[1] + 0.4)]; if (tk) tag(best, tk, defC.team.id); }
+    }
+    const fdD = pl.start.down > 0 ? Math.min(pl.start.distance || 0, (dir > 0 ? 100 - yl : yl)) : 0;
+    return {pl, evId, dir, losX, fdX: fdD ? losX + dir * fdD : null, O, Dd, ball, trails, endXY, result, td,
+      ...teamColors(offC.team, defC.team),
+      home, away, homeColor:'#' + (home.team.color || '333'), awayColor:'#' + (away.team.color || '333')};
+  }
+  const rgb = c => { c = c.replace('#', ''); if (c.length === 3) c = [...c].map(x => x + x).join(''); return [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16) || 0); };
+  const lum = c => { const [r, g, b] = rgb(c); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+  const near = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 90; };
+  const FIELD_GREEN = '#2f7d3a';
+  function teamColors(o, d) {
+    const hex = v => /^[0-9a-f]{6}$/i.test(v || '') ? '#' + v : null;
+    let oc = hex(o.color) || '#333333', dc = hex(d.color) || '#dddddd';
+    if (near(oc, FIELD_GREEN) && hex(o.alternateColor)) oc = hex(o.alternateColor);
+    if ((near(dc, oc) || near(dc, FIELD_GREEN)) && hex(d.alternateColor)) dc = hex(d.alternateColor);
+    if (near(dc, oc)) dc = lum(oc) > 0.5 ? '#111111' : '#ffffff';
+    return {offColor:oc, defColor:dc, offInk:lum(oc) > 0.6 ? '#111' : '#fff', defInk:lum(dc) > 0.6 ? '#111' : '#fff'};
+  }
+  function ballAt(sc, t) {
+    for (const ph of sc.ball) if (t <= ph.t1) {
+      const u = Math.max(0, Math.min(1, (t - ph.t0) / ((ph.t1 - ph.t0) || 1)));
+      if (ph.hold) return [...ph.hold, 0];
+      if (ph.follow) { const p = at(ph.follow.kf, t); return [p[0], p[1], 0]; }
+      const xy = lerp(ph.fly[0], ph.fly[1], u); return [xy[0], xy[1], ph.h * Math.sin(Math.PI * u)];
+    }
+    const l = sc.ball[sc.ball.length - 1];
+    if (l.hold) return [...l.hold, 0];
+    if (l.follow) { const p = at(l.follow.kf, 1); return [p[0], p[1], 0]; }
+    return [...l.fly[1], 0];
+  }
+
+  // ---------- drawing ----------
+  const el = (tag, attrs, parent, text) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
+  const safeColor = c => /^#[0-9a-f]{3,6}$/i.test(c) ? c : '#555';
+  function drawField(sc) {
+    svg.textContent = '';
+    // Zoom to the part of the field where the play happened, like a TV overhead shot.
+    const xs = [sc.losX, sc.losX - sc.dir * 9, sc.endXY[0], ...(sc.fdX != null ? [sc.fdX] : [])];
+    const lo = Math.min(...xs) - 6, hi = Math.max(...xs) + 6, W = Math.min(120, Math.max(64, hi - lo));
+    sc.vx = Math.max(0, Math.min(120 - W, (lo + hi) / 2 - W / 2)); sc.vw = W;
+    svg.setAttribute('viewBox', `${sc.vx.toFixed(2)} 0 ${W.toFixed(2)} 53.3`);
+    for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, svg);
+    const ez = (x, c, abbr, rot) => { el('rect', {x, y:0, width:10, height:53.3, fill:safeColor(c)}, svg); el('text', {x:x + 5, y:CY, fill:'#fff', 'font-size':4.2, 'font-weight':800, 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.6, transform:`rotate(${rot} ${x + 5} ${CY})`, opacity:.9}, svg, abbr); };
+    ez(0, sc.homeColor, sc.home.team.abbreviation, -90); ez(110, sc.awayColor, sc.away.team.abbreviation, 90);
+    const g = el('g', {stroke:'#fff', 'stroke-opacity':.6, 'stroke-width':.18}, svg);
+    for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3, 'stroke-width':yd % 100 === 0 ? .35 : .18}, g);
+    for (let yd = 1; yd < 100; yd++) if (yd % 5) for (const y of [0.4, 23.2, 29.4, 52.2]) el('line', {x1:10 + yd, y1:y, x2:10 + yd, y2:y + .7}, g);
+    for (let yd = 10; yd < 100; yd += 10) { const n = yd > 50 ? 100 - yd : yd; for (const [y, r] of [[8, 0], [45.3, 180]]) el('text', {x:10 + yd, y, fill:'#fff', 'fill-opacity':.55, 'font-size':2.6, 'font-weight':700, 'text-anchor':'middle', 'dominant-baseline':'central', transform:r ? `rotate(180 ${10 + yd} ${y})` : ''}, svg, n); }
+    el('line', {x1:sc.losX, y1:0, x2:sc.losX, y2:53.3, stroke:'#4c8dff', 'stroke-width':.45}, svg);
+    if (sc.fdX != null) el('line', {x1:sc.fdX, y1:0, x2:sc.fdX, y2:53.3, stroke:'#ffd23f', 'stroke-width':.45}, svg);
+    sc.gTrail = el('g', {fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round'}, svg);
+    sc.trailEls = sc.trails.map(tr => el('path', tr.kind === 'pass' ? {stroke:'#fff', 'stroke-width':.35, 'stroke-dasharray':'.9 .7'} : tr.kind === 'route' ? {stroke:'#fff', 'stroke-opacity':.45, 'stroke-width':.3} : {stroke:'#ffd23f', 'stroke-width':.55}, sc.gTrail));
+    const gp = el('g', {}, svg);
+    sc.dots = [...sc.Dd, ...sc.O].map(p => {
+      const isO = p.side === 'o', c = safeColor(isO ? sc.offColor : sc.defColor);
+      const gg = el('g', {}, gp);
+      if (p.hl) el('circle', {r:1.75, fill:'none', stroke:'#e8251a', 'stroke-width':.45}, gg);
+      el('circle', {r:1.15, fill:c, stroke:isO ? '#fff' : '#111', 'stroke-opacity':isO ? 1 : .55, 'stroke-width':.22}, gg);
+      if (p.num) el('text', {'font-size':1.25, 'font-weight':800, fill:isO ? sc.offInk : sc.defInk, 'text-anchor':'middle', 'dominant-baseline':'central'}, gg, p.num);
+      if (p.label) {
+        const w = p.label.length * 0.95 + 1.2;
+        const lg = el('g', {transform:'translate(0 -2.9)'}, gg);
+        el('rect', {x:-w / 2, y:-1.05, width:w, height:2.1, rx:.5, fill:p.hl ? '#e8251a' : 'rgba(10,12,16,.82)'}, lg);
+        el('text', {'font-size':1.45, 'font-weight':700, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central'}, lg, p.label);
+      }
+      return {p, g:gg};
+    });
+    sc.shadow = el('ellipse', {rx:.55, ry:.35, fill:'#000', 'fill-opacity':.35}, svg);
+    sc.ballEl = el('ellipse', {rx:.62, ry:.4, fill:'#7a4318', stroke:'#fff', 'stroke-width':.12}, svg);
+    sc.res = el('g', {opacity:0}, svg);
+  }
+  function frame(sc, t) {
+    for (const d of sc.dots) { const [x, y] = at(d.p.kf, t); d.g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`); }
+    const [bx, by, bz] = ballAt(sc, t);
+    sc.shadow.setAttribute('cx', bx); sc.shadow.setAttribute('cy', by);
+    sc.ballEl.setAttribute('cx', bx); sc.ballEl.setAttribute('cy', by - bz * 0.55);
+    sc.ballEl.setAttribute('transform', `rotate(${sc.dir > 0 ? 0 : 180} ${bx} ${by - bz * 0.55}) scale(1)`);
+    const s = 1 + bz * 0.06; sc.ballEl.setAttribute('rx', .62 * s); sc.ballEl.setAttribute('ry', .4 * s);
+    sc.trails.forEach((tr, i) => {
+      if (t <= tr.t0) { sc.trailEls[i].setAttribute('d', ''); return; }
+      const t1 = Math.min(t, tr.t1), pts = [];
+      for (let k = 0; k <= 24; k++) {
+        const tt = tr.t0 + (t1 - tr.t0) * k / 24;
+        if (tr.ball) { const b = ballAt(sc, tt); pts.push([b[0], b[1] - b[2] * 0.55]); } else pts.push(at(tr.p.kf, tt));
+      }
+      sc.trailEls[i].setAttribute('d', 'M' + pts.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L'));
+    });
+    if (t >= 1 && !sc.res.firstChild) {
+      const [x, y] = sc.endXY, w = sc.result.length * 1.25 + 2.4;
+      const cx = Math.max(sc.vx + w / 2 + 1, Math.min(sc.vx + sc.vw - w / 2 - 1, x)), cy = y > 9 ? y - 6.2 : y + 5.2;
+      el('rect', {x:cx - w / 2, y:cy - 1.6, width:w, height:3.2, rx:.8, fill:sc.td ? '#e8251a' : '#0e1013'}, sc.res);
+      el('text', {x:cx, y:cy, 'font-size':1.9, 'font-weight':800, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.1}, sc.res, sc.result.toUpperCase());
+      sc.res.setAttribute('opacity', 1);
+    }
+  }
+  function play(animate) {
+    cancelAnimationFrame(F.raf);
+    const sc = F.scene; if (!sc) return;
+    if (!animate || reduce.matches) { frame(sc, 1); return; }
+    F.start = performance.now();
+    const step = now => { const t = Math.min(1, (now - F.start) / D); frame(sc, t); if (t < 1) F.raf = requestAnimationFrame(step); };
+    F.raf = requestAnimationFrame(step);
+  }
+  const spot = (sc, yl) => yl === 50 ? '50' : yl < 50 ? sc.home.team.abbreviation + ' ' + yl : sc.away.team.abbreviation + ' ' + (100 - yl);
+  function show(tg, animate) {
+    try { F.scene = build(tg.ev, tg.pl); } catch (e) { F.scene = null; $('field').hidden = true; return; }
+    const sc = F.scene, pl = tg.pl, st = pl.start;
+    drawField(sc);
+    const off = st.team.id === sc.home.team.id ? sc.home.team : sc.away.team;
+    const dn = st.down > 0 ? `${['', '1st', '2nd', '3rd', '4th'][st.down]} & ${st.distance >= (sc.dir > 0 ? 100 - st.yardLine : st.yardLine) ? 'Goal' : st.distance} at ` : '';
+    const hl = headline(pl);
+    $('fsit').innerHTML = `<b class="${sc.td ? 'td' : ''}">${esc(off.abbreviation)} ${esc(hl.w)}</b>${esc(dn + spot(sc, +st.yardLine))} · Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}`;
+    svg.setAttribute('aria-label', 'Field view: ' + (pl.text || ''));
+    $('flive').hidden = !F.pin;
+    play(animate);
+  }
+  function update() {
+    const tg = target();
+    $('field').hidden = !tg;
+    if (!tg) { F.key = null; return; }
+    if (!rosterIdx && !F.indexAsked) { F.indexAsked = true; loadIndex().then(() => { if (F.scene) show({ev:F.scene.evId, pl:F.scene.pl}, false); }).catch(() => {}); }
+    const k = keyOf(tg.ev, tg.pl);
+    $('flive').hidden = !F.pin;
+    if (k === F.key) return;
+    F.key = k;
+    show(tg, true);
+  }
+  $('freplay').addEventListener('click', () => play(true));
+  $('flive').addEventListener('click', () => { F.pin = null; F.key = null; update(); for (const b of $('feed').querySelectorAll('[data-watch]')) b.setAttribute('aria-pressed', 'false'); });
+  return {
+    ok, update,
+    pinned: () => F.pin,
+    pin(k) { F.pin = k; F.key = null; update(); $('field').scrollIntoView({behavior:reduce.matches ? 'auto' : 'smooth', block:'center'}); },
+  };
+})();
 // ---------- import a roster (from the Lineup Planner link, or pasted) ----------
 const TEAM_ALIAS = {LA:'LAR', WAS:'WSH', JAC:'JAX', LV:'LV', OAK:'LV', SD:'LAC', STL:'LAR'};
 const normName = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.'’]/g, '').replace(/\b(jr|sr|ii|iii|iv|v)\b/g, '').replace(/[^a-z]+/g, ' ').trim();

@@ -522,7 +522,11 @@ const Field = (() => {
     const off = pl.start?.team?.id, t = playText(pl);
     return S.teams.some(x => x.id === off) || S.players.some(p => p.teamId === off && new RegExp(nameRe(p), 'i').test(t));
   };
-  const ok = pl => TYPES.test(pl.type?.text || '') && pl.start?.yardLine != null && !/\bno play\b|\bkneels\b/i.test(playText(pl)) && mine(pl);
+  // Games of a team you follow show everything: both offenses, sacks, interceptions and kicks.
+  const FULL = /^(Rush|Rushing Touchdown|Pass Reception|Passing Touchdown|Sack|Pass Interception Return|Interception Return Touchdown|Punt|Kickoff|Field Goal Good|Field Goal Missed|Fumble Recovery \(Own\)|Fumble Recovery \(Opponent\))$/;
+  const teamsOf = pl => [pl.start?.team?.id, ...(pl.teamParticipants || []).map(x => x.id)].filter(Boolean);
+  const favGame = pl => teamsOf(pl).some(id => S.teams.some(t => t.id === id));
+  const ok = pl => pl.start?.yardLine != null && !/\bno play\b|\bkneels\b/i.test(playText(pl)) && (favGame(pl) ? FULL.test(pl.type?.text || '') : TYPES.test(pl.type?.text || '') && mine(pl));
   const keyOf = (ev, pl) => ev + ':' + pl.id;
 
   function playsOf(ev) {
@@ -592,9 +596,73 @@ const Field = (() => {
     const ball = [], trails = [];
     let carrier, endXY, result = '';
     const QB = O[5], RB = O[6];
+    const fav = favGame(pl);
+    const rel = abs => realDir > 0 ? abs : 100 - abs;                 // ESPN yard line -> this drawing's frame
+    const spotOf = str => { const m = str && str.match(/(?:([A-Z]{2,3})\s+)?(\d{1,2})\b/); if (!m) return null; const n = +m[2]; if (!m[1] || n === 50) return 50; return m[1] === home.team.abbreviation ? n : 100 - n; };
+    const endRel = pl.end?.yardLine != null ? rel(+pl.end.yardLine) : yl + gain;
+    let noTackle = false;
     ball.push({t0:0, t1:SNAP, hold:P(0, 0)});
 
-    if (/^Pass/.test(type) || /pass/i.test(type) && !/rush/i.test(type)) {
+    if (/^(Punt|Kickoff)$/.test(type)) {
+      // Kicks: the kicking team goes left to right; the returner brings it back right to left.
+      const kick = /^Kickoff/.test(type), dist = +((t.match(/(?:kicks|punts)(?: onside)? (\d+) yards?/i) || [])[1] || 50);
+      const kicker = (t.match(new RegExp('^(' + NAME + ')\\s+(?:kicks|punts)')) || [])[1];
+      const ret = (t.match(new RegExp('\\.\\s+(' + NAME + ')\\s+(?:to|pushed|ran|for|MUFFS|\\(didn)')) || t.match(new RegExp('fair catch by (' + NAME + ')')) || [])[1];
+      const K = O[5]; K.kf = []; const kStart = kick ? P(-6, 0) : P(-14, 0); K.kf.push([0, ...kStart], [SNAP, ...kStart]);
+      const land = P(dist, 0), R = Dd[9];
+      const back = /touchback/i.test(t) || /fair catch/i.test(t) || /out of bounds/i.test(t);
+      R.kf = [[0, ...land], [0.55, ...land]];
+      endXY = back ? land : [clampX(10 + endRel), CY + 3];
+      go(K, [kick ? 0.2 : 0.18, kick ? P(0, 0) : P(-13, 0)], [1, kick ? P(18, 2) : P(-6, 0)]);
+      go(R, [1, endXY]);
+      tag(K, kicker, offId); if (ret) tag(R, ret, defC.team.id);
+      ball.push({t0:SNAP, t1:0.22, fly:[P(0,0), pos(K, 0.2)], h:0.2});
+      ball.push({t0:0.22, t1:0.55, fly:[pos(K, 0.22), land], h:12});
+      ball.push({t0:0.55, t1:1, follow:R});
+      trails.push({ball:true, t0:0.22, t1:0.55, kind:'pass'});
+      if (!back) trails.push({p:R, t0:0.55, t1:1, kind:'run'});
+      carrier = back ? null : R; noTackle = true;
+      result = kick ? (back ? 'Touchback' : 'Return') : back ? 'Punt' : 'Punt return';
+      if (td) result = 'Touchdown';
+    } else if (/^Field Goal/.test(type)) {
+      const kicker = (t.match(new RegExp('^(' + NAME + ')\\s+\\d+ yard field goal')) || [])[1], good = /Good/.test(type);
+      const K = O[5]; const hold = P(-7, 0); K.kf = [[0, ...P(-10, 0)], [SNAP, ...P(-10, 0)], [0.25, ...P(-7.6, 0.4)], [1, ...P(-6.5, 0.4)]];
+      const post = [110, CY + (good ? 0 : 4)];
+      tag(K, kicker, offId);
+      ball.push({t0:SNAP, t1:0.25, fly:[P(0,0), hold], h:0.3});
+      ball.push({t0:0.25, t1:0.85, fly:[hold, post], h:10});
+      ball.push({t0:0.85, t1:1, hold:post});
+      trails.push({ball:true, t0:0.25, t1:0.85, kind:'pass'});
+      endXY = post; carrier = null; noTackle = true; result = good ? 'Field goal good' : 'No good';
+    } else if (/^Sack$/.test(type)) {
+      const qbTok = (t.match(new RegExp('(' + NAME + ')\\s+sacked')) || [])[1];
+      endXY = P(gain, 0);
+      go(QB, [0.35, P(shotgun ? -7 : -7.5, 0)], [1, endXY]);
+      tag(QB, qbTok, offId);
+      ball.push({t0:SNAP, t1:SNAP + .05, fly:[P(0,0), pos(QB, SNAP + .05)], h:0.3});
+      ball.push({t0:SNAP + .05, t1:1, follow:QB});
+      carrier = QB; result = `Sack, ${gain} yds`;
+      Dd.forEach((p, k) => go(p, [1, lerp([p.x0, p.y0], endXY, k < 4 ? 0.8 : 0.3)]));
+    } else if (/Interception/.test(type)) {
+      const m = t.match(/pass (?:(short|deep)\s+)?(?:(left|middle|right)\b)?/i) || [];
+      const deep = /deep/i.test(m[1] || ''), side = (m[2] || 'middle').toLowerCase();
+      const lat = side === 'left' ? 12 : side === 'right' ? -12 : 0;
+      const passer = (t.match(new RegExp('^(' + NAME + ')\\s+pass', 'i')) || [])[1];
+      const picker = (t.match(new RegExp('INTERCEPTED by (' + NAME + ')', 'i')) || [])[1];
+      const ispot = spotOf((t.match(/INTERCEPTED by [^.]*? at ([A-Z]{2,3} \d{1,2}|50)/i) || [])[1]);
+      const catchXY = ispot != null ? [clampX(10 + rel(ispot)), clampY(CY - lat)] : P(deep ? 20 : 8, lat);
+      const D1 = Dd[lat >= 0 ? 7 : 8]; D1.kf = [[0, ...lerp(catchXY, P(1, lat), 0.3)], [SNAP, ...lerp(catchXY, P(1, lat), 0.3)]];
+      endXY = [clampX(10 + endRel - (td ? 2.5 : 0)), clampY(catchXY[1] * 0.7 + CY * 0.3)];
+      go(QB, [0.32, P(-7, 0)]);
+      go(D1, [0.62, catchXY], [1, endXY]);
+      tag(QB, passer, offId); tag(D1, picker, defC.team.id);
+      ball.push({t0:SNAP, t1:SNAP + .05, fly:[P(0,0), pos(QB, SNAP + .05)], h:0.3});
+      ball.push({t0:SNAP + .05, t1:0.4, follow:QB});
+      ball.push({t0:0.4, t1:0.62, fly:[pos(QB, 0.4), catchXY], h:6});
+      ball.push({t0:0.62, t1:1, follow:D1});
+      trails.push({ball:true, t0:0.4, t1:0.62, kind:'pass'}); trails.push({p:D1, t0:0.62, t1:1, kind:'run'});
+      carrier = D1; noTackle = true; result = /touchdown/i.test(type) ? 'Pick six' : 'Interception';
+    } else if (/^Pass/.test(type) || /pass/i.test(type) && !/rush/i.test(type)) {
       const m = t.match(/pass (?:(short|deep)\s+)?(?:(left|middle|right)\b)?/i) || [];
       const deep = /deep/i.test(m[1] || ''), side = (m[2] || 'middle').toLowerCase();
       const inc = /incompletion/i.test(type) || /incomplete/i.test(t);
@@ -615,8 +683,10 @@ const Field = (() => {
       endXY = P(endD, ob ? Math.sign(lat || 1) * 27 : lat * (inc ? 1.05 : 0.65));
       go(R, [tCatch, catchXY], [1, endXY]);
       tag(QB, passer, offId); tag(R, rec, offId);
-      if (!QB.hl) QB.label = '';   // the passer's name shows only when he's one of yours
-      if (QB.hl && !R.hl) R.label = '';   // your QB's throw to someone else: no receiver name
+      if (!fav) {
+        if (!QB.hl) QB.label = '';   // the passer's name shows only when he's one of yours
+        if (QB.hl && !R.hl) R.label = '';   // your QB's throw to someone else: no receiver name
+      }
       ball.push({t0:SNAP, t1:SNAP + .05, fly:[P(0,0), pos(QB, SNAP + .05)], h:0.3});
       ball.push({t0:SNAP + .05, t1:tThrow, follow:QB});
       ball.push({t0:tThrow, t1:tCatch, fly:[pos(QB, tThrow), catchXY], h:Math.min(9, 2 + Math.hypot(catchXY[0] - pos(QB, tThrow)[0], catchXY[1] - pos(QB, tThrow)[1]) * 0.18)});
@@ -662,11 +732,11 @@ const Field = (() => {
       Dd.forEach((p, k) => go(p, [0.4, lerp([p.x0, p.y0], P(0.5, hole), k < 4 ? 0.4 : 0.25)], [1, lerp([p.x0, p.y0], endXY, k < 4 ? 0.35 + k * 0.06 : PURSUE[k])]));
     }
     // The tackler named in the play text closes onto the ball carrier.
-    if (carrier && !td) {
+    if (carrier && !td && !noTackle) {
       const tk = (t.match(new RegExp('\\((' + NAME + ')')) || [])[1];
       let best = null, bd = 1e9;
       for (const p of Dd) { const e = p.kf[p.kf.length - 1], dd = Math.hypot(e[1] - endXY[0], e[2] - endXY[1]); if (dd < bd) { bd = dd; best = p; } }
-      if (best) { best.kf[best.kf.length - 1] = [1, clampX(endXY[0] + dir * 1.1), clampY(endXY[1] + 0.4)]; if (tk) tag(best, tk, defC.team.id); }
+      if (best) { best.kf[best.kf.length - 1] = [1, clampX(endXY[0] + dir * 1.1), clampY(endXY[1] + 0.4)]; if (tk && fav) tag(best, tk, defC.team.id); }   // tacklers appear in your favorite team's games
     }
     const fdD = pl.start.down > 0 ? Math.min(pl.start.distance || 0, (dir > 0 ? 100 - yl : yl)) : 0;
     return {pl, evId, dir, realDir, losX, fdX: fdD ? losX + dir * fdD : null, O, Dd, ball, trails, endXY, result, td,
@@ -733,7 +803,7 @@ const Field = (() => {
     sc.trailEls = sc.trails.map(tr => el('path', tr.kind === 'pass' ? {stroke:'#fff', 'stroke-width':.35, 'stroke-dasharray':'.9 .7'} : tr.kind === 'route' ? {stroke:'#fff', 'stroke-opacity':.45, 'stroke-width':.3} : {stroke:'#ffd23f', 'stroke-width':.55}, sc.gTrail));
     const gp = el('g', {}, L);
     // Only the players who touch the ball: the QB and his target on a pass, the runner on a run.
-    sc.dots = sc.O.filter(p => p.key).map(p => {
+    sc.dots = [...sc.O, ...sc.Dd].filter(p => p.key).map(p => {
       const isO = p.side === 'o', c = safeColor(isO ? sc.offColor : sc.defColor);
       const outer = el('g', {}, gp), gg = el('g', {transform:`rotate(${sc.a})`}, outer);
       if (p.hl) el('circle', {r:1.75, fill:'none', stroke:'#e8251a', 'stroke-width':.45}, gg);
@@ -814,7 +884,7 @@ const Field = (() => {
     try { if (!sum) sum = await getJSON(API + 'summary?event=' + evId); } catch (e) { $('fsit').innerHTML = '<b>Could not load that game.</b>' + esc(e.message); return; }
     const plays = [], seen = new Set();
     for (const d of [...(sum.drives?.previous || []), ...(sum.drives?.current ? [sum.drives.current] : [])])
-      for (const pl of d.plays || []) { if (seen.has(pl.id)) continue; seen.add(pl.id); if (TYPES.test(pl.type?.text || '') && pl.start?.yardLine != null && pl.start?.team?.id && !/\bno play\b|\bkneels\b/i.test(playText(pl))) plays.push(pl); }
+      for (const pl of d.plays || []) { if (seen.has(pl.id)) continue; seen.add(pl.id); if (FULL.test(pl.type?.text || '') && pl.start?.yardLine != null && pl.start?.team?.id && !/\bno play\b|\bkneels\b/i.test(playText(pl))) plays.push(pl); }
     if (!plays.length) { $('fsit').innerHTML = '<b>No passes or runs in that game yet.</b>'; return; }
     F.rp = {items:plays.map(pl => ({ev:evId, pl, sum})), i:-1, timer:0, mine:0, label:''};
     if (!rosterIdx) { try { await loadIndex(); } catch {} }

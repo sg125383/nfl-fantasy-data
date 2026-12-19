@@ -31,7 +31,7 @@ window.__run = async (weeks, seasontype = 2) => {
       const lastKey = b => b.team + '|' + b.last.replace(/\s+(jr\.?|sr\.?|ii|iii|iv|v)$/i, '').toLowerCase(), cnt = {};
       for (const b of Object.values(box)) cnt[lastKey(b)] = (cnt[lastKey(b)] || 0) + 1;
       for (const [id, b] of Object.entries(box)) {
-        const p = {name:b.name, first:b.first, last:b.last, loose:cnt[lastKey(b)] === 1};
+        const p = {name:b.name, first:b.first, last:b.last, loose:cnt[lastKey(b)] === 1 && Object.keys(b.parts).length > 0};
         let est = 0; const hits = [];
         for (const pl of plays) { if (pl.start?.team?.id && pl.start.team.id !== b.team && !/\b(?:punts|kicks) -?\d+ yards?\b/i.test(pl.text || '')) continue; const v = T.fantasy(pl, p, 1); if (v) { est += v; hits.push([v, pl.text]); } }
         est = Math.round(est * 10) / 10; const act = Math.round(b.pts * 10) / 10, d = Math.round((est - act) * 10) / 10;

@@ -365,15 +365,19 @@ function summaryPoints(play, t, p, ppr) {
 function footYards(play, t) {
   const m = t.match(/PENALTY on ([A-Z]{2,3})-[^,]*,\s*([^,]+),\s*\d+ yards?,\s*enforced at ([A-Z]{2,3} )?(\d+)/i);
   if (!m || /no play/i.test(t) || /defensive|roughing|unnecessary|face mask|horse|taunt|unsportsmanlike|personal|neutral|offside|encroach|illegal contact/i.test(m[2])) return null;
+  // Play text uses old gamebook codes (ARZ, BLT, CLV, HST) where the spot text uses ARI, BAL, CLE, HOU.
+  const AB = x => ({ARZ:'ARI', BLT:'BAL', CLV:'CLE', HST:'HOU', LA:'LAR', SL:'LAR', SD:'LAC', OAK:'LV', JAC:'JAX', WAS:'WSH'})[x] || x;
   const st = play.start || {}, ytez = st.yardsToEndzone, ps = (st.possessionText || '').match(/^([A-Z]{2,3})\s+(\d+)/);
   if (ytez == null) return null;
   const startPos = 100 - ytez;
   let offSide = null, defSide = null;
   if (ps) { if (+ps[2] === startPos) offSide = ps[1]; else defSide = ps[1]; }
   else if (startPos !== 50) return null;
-  const side = (m[3] || '').trim(), n = +m[4];
+  if (!offSide && !defSide) return null;
+  if (offSide) offSide = AB(offSide); if (defSide) defSide = AB(defSide);
+  const side = AB((m[3] || '').trim()), n = +m[4], who = AB(m[1]);
   const pos = !side ? 50 : side === offSide ? n : side === defSide ? 100 - n : offSide ? 100 - n : n;
-  if (m[1] !== offSide && m[1] === defSide) return null;
+  if (who === defSide || (offSide && who !== offSide)) return null;
   return pos - startPos;
 }
 function fantasy(play, p, ppr) {
@@ -402,7 +406,7 @@ function fantasy(play, p, ppr) {
   const lead = '(?:^|\\.\\s+)\\s*(?:\\([^)]*\\)\\s*)*';
   let pts = 0, m, touched = false;
   // After the defense takes the ball, names belong to returners, not to the offense.
-  const cut = t.search(/(recovered|intercepted) by/i), o = cut >= 0 ? t.slice(0, cut) : t;
+  const cut = t.search(lost || changed ? /(recovered|intercepted) by/i : /intercepted by/i), o = cut >= 0 ? t.slice(0, cut) : t;
   if ((m = t.match(new RegExp(lead + N + '\\s+pass\\b(.*)', 'i')))) {
     const rest = m[1];
     if (/intercepted/i.test(rest)) pts -= 2;

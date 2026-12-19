@@ -126,7 +126,8 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
   main.wrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(380px,1fr);gap:0 24px;align-items:start;padding:16px 24px 40px}
   #side{grid-column:1;grid-row:1 / span 4}
   #field{padding:16px 18px 12px}
-  #err,#feed,#more{grid-column:2}
+  #team,#err,#feed,#more{grid-column:2}
+  #team{grid-row:1}#err{grid-row:2}#feed{grid-row:3}#more{grid-row:4}
   .fsit{font-size:14px}
   .fsit b{font-size:18px}
 }
@@ -155,8 +156,8 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
     <svg id="fsvg" viewBox="0 0 120 53.3" role="img" aria-label="Field view of the play"></svg>
     <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. Only the passer and receiver, or the runner, are shown.</p>
   </section>
-  <section id="team" aria-label="My starters"></section>
   </div>
+  <section id="team" aria-label="My starters"></section>
   <ol id="feed"></ol>
   <button id="more" hidden>Show more</button>
 </main>
@@ -413,6 +414,7 @@ function buildItems() {
       const hits = ppl.filter(x => x.re.test(txt));
       if (!teamFollowed && !hits.length) continue;
       if (NOISE.test(pl.type?.text || '') && !hits.length) continue;
+      if (/^Pass Incompletion$/.test(pl.type?.text || '') || /\bpass incomplete\b/i.test(txt)) continue;
       const pts = hits.map(x => ({p:x.p, v:fantasy(pl, x.p, ppr)}));
       for (const x of pts) totals[x.p.id] = Math.round(((totals[x.p.id] || 0) + x.v) * 10) / 10;
       const offId = pl.start?.team?.id || d.team?.id;
@@ -510,7 +512,7 @@ const Field = (() => {
   const F = {pin:null, key:null, raf:0, scene:null, start:0, indexAsked:false};
   const NAME = "[A-Z][A-Za-z']*\\.\\s?[A-Z][A-Za-z'\\-]+(?:\\s(?:Jr|Sr|II|III|IV)\\.?)?";
   const PURSUE = [0, 0, 0, 0, 0.62, 0.8, 0.68, 0.55, 0.74, 0.86, 0.6];
-  const TYPES = /^(Rush|Rushing Touchdown|Pass Reception|Passing Touchdown|Pass Incompletion)$/;
+  const TYPES = /^(Rush|Rushing Touchdown|Pass Reception|Passing Touchdown)$/;   // no incompletions (Tony's call)
   const playText = pl => { let t = pl.text || ''; const r = t.search(/REVERSED\.\s*/i); if (r >= 0) t = t.slice(r).replace(/^REVERSED\.\s*/i, ''); return t; };
   // Offense only: passes and runs by a team you follow (or the team of a player you follow).
   const mine = pl => {
@@ -610,6 +612,7 @@ const Field = (() => {
       endXY = P(endD, ob ? Math.sign(lat || 1) * 27 : lat * (inc ? 1.05 : 0.65));
       go(R, [tCatch, catchXY], [1, endXY]);
       tag(QB, passer, offId); tag(R, rec, offId);
+      if (!QB.hl) QB.label = '';   // the passer's name shows only when he's one of yours
       ball.push({t0:SNAP, t1:SNAP + .05, fly:[P(0,0), pos(QB, SNAP + .05)], h:0.3});
       ball.push({t0:SNAP + .05, t1:tThrow, follow:QB});
       ball.push({t0:tThrow, t1:tCatch, fly:[pos(QB, tThrow), catchXY], h:Math.min(9, 2 + Math.hypot(catchXY[0] - pos(QB, tThrow)[0], catchXY[1] - pos(QB, tThrow)[1]) * 0.18)});

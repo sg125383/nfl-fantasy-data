@@ -1106,6 +1106,9 @@ const Field = (() => {
     replay: startReplay,
     replayDay: startDay,
     live: () => !!F.multi,
+    // Test hook: build one play's animation without drawing it, to check for crashes and odd positions.
+    test(sum, pl) { const sc = build(sum.header.id, pl, sum); return {O:sc.O, Dd:sc.Dd, endXY:sc.endXY, ball:sc.ball.length, result:sc.result}; },
+    okPlay: pl => ok(pl),
     pin(k) { stopReplay(true); stopLive(true); F.pin = k; F.key = null; update(); toField(); },
   };
 })();
@@ -1136,6 +1139,8 @@ function renderTeam(totals, replay) {
     <ol class="tlist">${rows}</ol>
     <p class="hint">${hasProj ? 'Left number is the Lineup Planner projection, right is points so far. ' : ''}Live ${esc(fmtName)} points estimated from the play-by-play. QBs, kickers and defenses count only if you star them here.</p>`;
 }
+// Hooks for checking point estimates against box scores (used for testing, harmless otherwise).
+window.SidelineTest = {fantasy, nameRe, playPoints, Field, loadIndex, getIdx: () => rosterIdx};
 // ---------- import a roster (from the Lineup Planner link, or pasted) ----------
 const TEAM_ALIAS = {LA:'LAR', WAS:'WSH', JAC:'JAX', LV:'LV', OAK:'LV', SD:'LAC', STL:'LAR'};
 const normName = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.'’]/g, '').replace(/\b(jr|sr|ii|iii|iv|v)\b/g, '').replace(/[^a-z]+/g, ' ').trim();

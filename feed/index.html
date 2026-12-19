@@ -301,7 +301,7 @@ function playPoints(pl, ppr) {
     const fake = {name:tok, first:tok[0], last:tok.replace(/^[^.]*\.\s?/, '')};
     const v = fantasy(pl, fake, ppr); if (!v) continue;
     const mine = S.players.find(p => p.teamId === off && new RegExp('^' + nameRe(p) + '$', 'i').test(tok));
-    out.push({name:mine ? mine.name : fake.last, v, mine:!!mine});
+    out.push({name:mine ? mine.name : fake.last, v, mine:!!mine, id:mine?.id});
   }
   return out;
 }
@@ -450,7 +450,7 @@ function render() {
   const {items, totals} = buildItems();
   $('favTeams').innerHTML = S.teams.map(t => `<span class="chip"><img class="logo" alt="" src="${esc(safeUrl(t.logo))}"><b>${esc(t.abbr)}</b><button aria-label="Unfollow ${esc(t.name)}" data-rm="teams:${esc(t.id)}">×</button></span>`).join('') || '<span class="hint">None yet.</span>';
   $('favPlayers').innerHTML = S.players.map(p => `<span class="chip"><img class="face" alt="" src="${esc(safeUrl(p.face))}"><b>${esc(p.name)}</b>${p.id in totals ? `<span class="pts">${esc(totals[p.id].toFixed(1))}</span>` : ''}<button class="star" aria-pressed="${S.starters.some(x => x.id === p.id)}" aria-label="Starter: ${esc(p.name)}" title="Count in my starters total" data-star="${esc(p.id)}">${S.starters.some(x => x.id === p.id) ? '★' : '☆'}</button><button aria-label="Unfollow ${esc(p.name)}" data-rm="players:${esc(p.id)}">×</button></span>`).join('') || '<span class="hint">None yet.</span>';
-  renderTeam(totals);
+  if (!Field.live()) renderTeam(totals);
   $('open').textContent = S.players.length + S.teams.length ? `Following ${S.players.length + S.teams.length}` : 'Follow';
 
   const live = S.events.some(ev => ev.status.type.state === 'in');
@@ -854,8 +854,8 @@ const Field = (() => {
   }
   function startLive(items, label) {
     stopReplay(true); stopLive(true); cancelAnimationFrame(F.raf);
-    F.multi = {items, idx:0, speed:10, simStart:items[0].t - 3000, realStart:performance.now(), scenes:[], mine:0, n:0, label, last:null, hdrAt:0};
-    F.scene = null; bgShared(); buttons(); toField();
+    F.multi = {items, idx:0, speed:10, simStart:items[0].t - 3000, realStart:performance.now(), scenes:[], mine:0, tot:{}, n:0, label, last:null, hdrAt:0};
+    F.scene = null; bgShared(); buttons(); toField(); renderTeam({}, label);
     F.raf = requestAnimationFrame(tick);
   }
   function liveHeader(simT) {
@@ -874,7 +874,7 @@ const Field = (() => {
     let fresh = false;
     while (M.idx < M.items.length && M.items[M.idx].t <= simT) {
       const it = M.items[M.idx++]; M.n++;
-      for (const x of playPoints(it.pl, +S.fmt)) if (x.mine) M.mine = Math.round((M.mine + x.v) * 10) / 10;
+      for (const x of playPoints(it.pl, +S.fmt)) if (x.mine) { M.mine = Math.round((M.mine + x.v) * 10) / 10; M.tot[x.id] = Math.round(((M.tot[x.id] || 0) + x.v) * 10) / 10; }
       fresh = true; M.last = it;
       if (simT - it.t > D * M.speed) continue;   // already over (the tab was in the background), so just count it
       let sc; try { sc = build(it.ev, it.pl, it.sum); } catch { continue; }
@@ -886,6 +886,7 @@ const Field = (() => {
       if (age > D + 2000) sc.layer.setAttribute('opacity', Math.max(0, 1 - (age - D - 2000) / 1000));
       return true;
     });
+    if (fresh) renderTeam(M.tot, M.label);
     if (fresh || now - M.hdrAt > 500) { M.hdrAt = now; liveHeader(simT); }
     if (M.idx >= M.items.length && !M.scenes.length) { liveHeader(simT); F.multi = null; buttons(); $('fsit').insertAdjacentHTML('beforeend', '<br>Replay finished.'); return; }
     F.raf = requestAnimationFrame(tick);
@@ -979,13 +980,14 @@ const Field = (() => {
     pinned: () => F.pin,
     replay: startReplay,
     replayDay: startDay,
+    live: () => !!F.multi,
     pin(k) { stopReplay(true); stopLive(true); F.pin = k; F.key = null; update(); toField(); },
   };
 })();
 // ---------- my starters: a running total like a fantasy matchup screen ----------
 const SLOT_ORDER = {QB:0, RB:1, WR:2, TE:3, FLEX:4, K:5, PK:5};
 function gameFor(teamId) { return S.events.find(ev => ev.competitions[0].competitors.some(c => c.team.id === teamId)); }
-function renderTeam(totals) {
+function renderTeam(totals, replay) {
   const st = S.starters.map(x => ({...x, p:S.players.find(p => p.id === x.id)})).filter(x => x.p)
     .sort((a, b) => (SLOT_ORDER[a.slot || a.p.pos] ?? 9) - (SLOT_ORDER[b.slot || b.p.pos] ?? 9));
   const box = $('team');
@@ -997,15 +999,15 @@ function renderTeam(totals) {
   const rows = st.map(x => {
     const v = totals[x.id] || 0; tot += v;
     if (x.proj != null) { proj += x.proj; hasProj = true; }
-    const ev = gameFor(x.p.teamId), state = ev?.status.type.state;
-    const when = !ev ? (S.loaded ? 'Bye or no game' : '') : state === 'pre' ? new Date(ev.date).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) : state === 'in' ? ev.status.type.shortDetail : 'Final';
-    if (!ev || state !== 'post') left++;
+    const ev = replay ? null : gameFor(x.p.teamId), state = replay ? '' : ev?.status.type.state;
+    const when = replay ? replay : !ev ? (S.loaded ? 'Bye or no game' : '') : state === 'pre' ? new Date(ev.date).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) : state === 'in' ? ev.status.type.shortDetail : 'Final';
+    if (!replay && (!ev || state !== 'post')) left++;
     const opp = ev ? ev.competitions[0].competitors.find(c => c.team.id !== x.p.teamId)?.team.abbreviation : '';
     return `<li class="${state === 'in' ? 'live' : ''}"><span class="slot">${esc(x.slot || x.p.pos)}</span><img class="face" alt="" src="${esc(safeUrl(x.p.face))}"><span class="nm">${esc(x.p.name)}<small>${esc(x.p.teamAbbr)}${opp ? ' vs ' + esc(opp) : ''} · ${esc(when)}</small></span>${x.proj != null ? `<span class="proj">${esc(x.proj.toFixed(1))}</span>` : '<span class="proj"></span>'}<b class="pt">${esc(v.toFixed(1))}</b></li>`;
   }).join('');
   const fmtName = {'1':'PPR', '0.5':'half PPR', '0':'standard'}[S.fmt];
   box.innerHTML = `<div class="thead"><b>My starters${S.startWk ? ' · week ' + esc(S.startWk) : ''}</b><span class="ttot">${esc(tot.toFixed(1))}</span></div>
-    <div class="tcols"><span>${left ? esc(left) + ' still to play' : 'All games final'}</span>${hasProj ? `<span>Proj ${esc(proj.toFixed(1))}</span>` : ''}</div>
+    <div class="tcols"><span>${replay ? 'Replay: points as they happened' : left ? esc(left) + ' still to play' : 'All games final'}</span>${hasProj ? `<span>Proj ${esc(proj.toFixed(1))}</span>` : ''}</div>
     <ol class="tlist">${rows}</ol>
     <p class="hint">${hasProj ? 'Left number is the Lineup Planner projection, right is points so far. ' : ''}Live ${esc(fmtName)} points estimated from the play-by-play. QBs, kickers and defenses count only if you star them here.</p>`;
 }

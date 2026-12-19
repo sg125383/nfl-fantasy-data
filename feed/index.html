@@ -118,7 +118,7 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
   <p id="err" hidden></p>
   <section id="field" aria-label="Field view">
     <div class="fhead"><div class="fsit" id="fsit"></div><button class="fbtn" id="fgame" type="button" hidden>▶ Whole game</button><button class="fbtn" id="freplay" type="button">Replay</button><button class="fbtn" id="fnext" type="button" hidden>Next</button><button class="fbtn live" id="flive" type="button" hidden>Back to live</button></div>
-    <svg id="fsvg" viewBox="0 35 53.3 50" role="img" aria-label="Field view of the play"></svg>
+    <svg id="fsvg" viewBox="0 0 120 53.3" role="img" aria-label="Field view of the play"></svg>
     <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. The other players' spots are illustrative.</p>
   </section>
   <ol id="feed"></ol>
@@ -634,16 +634,17 @@ const Field = (() => {
   const el = (tag, attrs, parent, text) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
   const safeColor = c => /^#[0-9a-f]{3,6}$/i.test(c) ? c : '#555';
   // The field is drawn lengthwise in yards, then turned upright so the offense always moves up the screen.
-  const turn = dir => dir > 0 ? {t:'translate(0 120) rotate(-90)', a:90} : {t:'translate(53.3 0) rotate(90)', a:-90};
+  const VERTICAL = false;   // Tony prefers the sideways TV view; flip to true for an upright field.
+  const turn = dir => !VERTICAL ? {t:'', a:0} : dir > 0 ? {t:'translate(0 120) rotate(-90)', a:90} : {t:'translate(53.3 0) rotate(90)', a:-90};
   function drawField(sc) {
     svg.textContent = '';
     const T = turn(sc.dir); sc.a = T.a;
     const root = el('g', {transform:T.t}, svg);
     // Zoom to the part of the field where the play happened, like a TV overhead shot.
     const xs = [sc.losX - sc.dir * 9, sc.losX + sc.dir * 4, sc.endXY[0] + sc.dir * 4, ...(sc.fdX != null ? [sc.fdX] : [])];
-    const lo = Math.min(...xs) - 6, hi = Math.max(...xs) + 6, W = Math.min(120, Math.max(50, hi - lo));
+    const lo = Math.min(...xs) - 6, hi = Math.max(...xs) + 6, W = Math.min(120, Math.max(VERTICAL ? 50 : 64, hi - lo));
     sc.vx = Math.max(0, Math.min(120 - W, (lo + hi) / 2 - W / 2)); sc.vw = W;
-    svg.setAttribute('viewBox', `0 ${(sc.dir > 0 ? 120 - sc.vx - W : sc.vx).toFixed(2)} 53.3 ${W.toFixed(2)}`);
+    svg.setAttribute('viewBox', VERTICAL ? `0 ${(sc.dir > 0 ? 120 - sc.vx - W : sc.vx).toFixed(2)} 53.3 ${W.toFixed(2)}` : `${sc.vx.toFixed(2)} 0 ${W.toFixed(2)} 53.3`);
     const up = (x, y) => `rotate(${sc.a} ${x} ${y})`;
     for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, root);
     const ez = (x, c, abbr) => { el('rect', {x, y:0, width:10, height:53.3, fill:safeColor(c)}, root); el('text', {x:x + 5, y:CY, fill:'#fff', 'font-size':4.2, 'font-weight':800, 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.6, transform:up(x + 5, CY), opacity:.9}, root, abbr); };
@@ -675,27 +676,35 @@ const Field = (() => {
     sc.ballEl = el('ellipse', {rx:.62, ry:.4, fill:'#7a4318', stroke:'#fff', 'stroke-width':.12}, root);
     sc.res = el('g', {opacity:0}, root);
   }
+  // A ball in the air is drawn a little higher up the screen than its shadow.
+  const lift = (sc, z) => VERTICAL ? [sc.dir * z * 0.55, 0] : [0, -z * 0.55];
   function frame(sc, t) {
     for (const d of sc.dots) { const [x, y] = at(d.p.kf, t); d.g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`); }
     const [bx, by, bz] = ballAt(sc, t);
     sc.shadow.setAttribute('cx', bx); sc.shadow.setAttribute('cy', by);
-    sc.ballEl.setAttribute('cx', bx + sc.dir * bz * 0.55); sc.ballEl.setAttribute('cy', by);
+    const [lx, ly] = lift(sc, bz); sc.ballEl.setAttribute('cx', bx + lx); sc.ballEl.setAttribute('cy', by + ly);
     const s = 1 + bz * 0.06; sc.ballEl.setAttribute('rx', .62 * s); sc.ballEl.setAttribute('ry', .4 * s);
     sc.trails.forEach((tr, i) => {
       if (t <= tr.t0) { sc.trailEls[i].setAttribute('d', ''); return; }
       const t1 = Math.min(t, tr.t1), pts = [];
       for (let k = 0; k <= 24; k++) {
         const tt = tr.t0 + (t1 - tr.t0) * k / 24;
-        if (tr.ball) { const b = ballAt(sc, tt); pts.push([b[0] + sc.dir * b[2] * 0.55, b[1]]); } else pts.push(at(tr.p.kf, tt));
+        if (tr.ball) { const b = ballAt(sc, tt); const [lx, ly] = lift(sc, b[2]); pts.push([b[0] + lx, b[1] + ly]); } else pts.push(at(tr.p.kf, tt));
       }
       sc.trailEls[i].setAttribute('d', 'M' + pts.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L'));
     });
     if (t >= 1 && !sc.res.firstChild) {
       const [x, y] = sc.endXY, w = sc.result.length * 1.25 + 2.4;
       // On screen: above the ball carrier, unless that runs off the top of the view.
-      const edge = sc.dir > 0 ? sc.vx + sc.vw : sc.vx, off = Math.abs(edge - x) > 9 ? -6.2 : 5.2;
-      const sxc = Math.max(w / 2 + 1, Math.min(52.3 - w / 2, sc.dir > 0 ? y : 53.3 - y)), yy = sc.dir > 0 ? sxc : 53.3 - sxc;
-      const pg = el('g', {transform:`translate(${x} ${yy}) rotate(${sc.a}) translate(0 ${off})`}, sc.res);
+      let pg;
+      if (VERTICAL) {
+        const edge = sc.dir > 0 ? sc.vx + sc.vw : sc.vx, off = Math.abs(edge - x) > 9 ? -6.2 : 5.2;
+        const sxc = Math.max(w / 2 + 1, Math.min(52.3 - w / 2, sc.dir > 0 ? y : 53.3 - y)), yy = sc.dir > 0 ? sxc : 53.3 - sxc;
+        pg = el('g', {transform:`translate(${x} ${yy}) rotate(${sc.a}) translate(0 ${off})`}, sc.res);
+      } else {
+        const cx = Math.max(sc.vx + w / 2 + 1, Math.min(sc.vx + sc.vw - w / 2 - 1, x)), cy = y > 9 ? y - 6.2 : y + 5.2;
+        pg = el('g', {transform:`translate(${cx} ${cy})`}, sc.res);
+      }
       el('rect', {x:-w / 2, y:-1.6, width:w, height:3.2, rx:.8, fill:sc.td ? '#e8251a' : '#0e1013'}, pg);
       el('text', {x:0, y:0, 'font-size':1.9, 'font-weight':800, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.1}, pg, sc.result.toUpperCase());
       sc.res.setAttribute('opacity', 1);
@@ -768,14 +777,14 @@ const Field = (() => {
   // With nothing to draw yet, keep an empty field on screen and say what's next.
   function empty(msg) {
     cancelAnimationFrame(F.raf);
-    svg.textContent = ''; svg.setAttribute('viewBox', '0 35 53.3 50');
-    const root = el('g', {transform:turn(1).t}, svg), up = (x, y) => `rotate(90 ${x} ${y})`;
+    svg.textContent = ''; svg.setAttribute('viewBox', VERTICAL ? '0 35 53.3 50' : '0 0 120 53.3');
+    const T = turn(1), root = el('g', {transform:T.t}, svg), up = (x, y) => `rotate(${T.a} ${x} ${y})`;
     for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, root);
     const g = el('g', {stroke:'#fff', 'stroke-opacity':.5, 'stroke-width':.18}, root);
     for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3}, g);
     for (let yd = 10; yd < 100; yd += 10) for (const y of [5, 48.3]) el('text', {x:10 + yd, y, fill:'#fff', 'fill-opacity':.5, 'font-size':2.6, 'font-weight':700, 'text-anchor':'middle', 'dominant-baseline':'central', transform:up(10 + yd, y)}, root, yd > 50 ? 100 - yd : yd);
-    const fs = Math.min(2.1, 46 / (msg.length * 0.56)), w = msg.length * fs * 0.56 + 4;
-    const pg = el('g', {transform:`translate(60 ${CY}) rotate(90)`}, root);
+    const fs = VERTICAL ? Math.min(2.1, 46 / (msg.length * 0.56)) : 2.3, w = msg.length * fs * 0.56 + 4;
+    const pg = el('g', {transform:`translate(60 ${CY}) rotate(${T.a})`}, root);
     el('rect', {x:-w / 2, y:-2.4, width:w, height:4.8, rx:1.2, fill:'rgba(10,12,16,.82)'}, pg);
     el('text', {x:0, y:0, 'font-size':fs, 'font-weight':700, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central'}, pg, msg);
     svg.setAttribute('aria-label', 'Field view: ' + msg);

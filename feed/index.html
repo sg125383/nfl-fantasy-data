@@ -696,9 +696,12 @@ const Field = (() => {
   const VERTICAL = false;   // Tony prefers the sideways TV view; flip to true for an upright field.
   const turn = dir => !VERTICAL ? {t:'', a:0} : dir > 0 ? {t:'translate(0 120) rotate(-90)', a:90} : {t:'translate(53.3 0) rotate(90)', a:-90};
   function drawField(sc) {
+    let root;
+    if (sc.multi) { root = F.root; sc.a = 0; sc.vx = 0; sc.vw = 120; }   // live-day replay: add this play on top of the shared field
+    else {
     svg.textContent = '';
     const T = turn(sc.dir); sc.a = T.a;
-    const root = el('g', {transform:T.t}, svg);
+    root = F.root = el('g', {transform:T.t}, svg);
     // Zoom to the part of the field where the play happened, like a TV overhead shot.
     const xs = [sc.losX - sc.dir * 9, sc.losX + sc.dir * 4, sc.endXY[0] + sc.dir * 4, ...(sc.fdX != null ? [sc.fdX] : [])];
     const lo = Math.min(...xs) - 6, hi = Math.max(...xs) + 6, W = VERTICAL ? Math.min(120, Math.max(50, hi - lo)) : 120;   // horizontal: always the whole field, so the end zones stay put
@@ -712,11 +715,13 @@ const Field = (() => {
     for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3, 'stroke-width':yd % 100 === 0 ? .35 : .18}, g);
     for (let yd = 1; yd < 100; yd++) if (yd % 5) for (const y of [0.4, 23.2, 29.4, 52.2]) el('line', {x1:10 + yd, y1:y, x2:10 + yd, y2:y + .7}, g);
     for (let yd = 10; yd < 100; yd += 10) { const n = yd > 50 ? 100 - yd : yd; for (const y of [5, 48.3]) el('text', {x:10 + yd, y, fill:'#fff', 'fill-opacity':.55, 'font-size':2.6, 'font-weight':700, 'text-anchor':'middle', 'dominant-baseline':'central', transform:up(10 + yd, y)}, root, n); }
-    el('line', {x1:sc.losX, y1:0, x2:sc.losX, y2:53.3, stroke:'#4c8dff', 'stroke-width':.45}, root);
-    if (sc.fdX != null) el('line', {x1:sc.fdX, y1:0, x2:sc.fdX, y2:53.3, stroke:'#ffd23f', 'stroke-width':.45}, root);
-    sc.gTrail = el('g', {fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round'}, root);
+    }
+    const L = sc.layer = el('g', {}, root);
+    el('line', {x1:sc.losX, y1:sc.multi ? 4 : 0, x2:sc.losX, y2:sc.multi ? 49.3 : 53.3, stroke:'#4c8dff', 'stroke-width':.45, 'stroke-opacity':sc.multi ? .7 : 1}, L);
+    if (sc.fdX != null && !sc.multi) el('line', {x1:sc.fdX, y1:0, x2:sc.fdX, y2:53.3, stroke:'#ffd23f', 'stroke-width':.45}, L);
+    sc.gTrail = el('g', {fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round'}, L);
     sc.trailEls = sc.trails.map(tr => el('path', tr.kind === 'pass' ? {stroke:'#fff', 'stroke-width':.35, 'stroke-dasharray':'.9 .7'} : tr.kind === 'route' ? {stroke:'#fff', 'stroke-opacity':.45, 'stroke-width':.3} : {stroke:'#ffd23f', 'stroke-width':.55}, sc.gTrail));
-    const gp = el('g', {}, root);
+    const gp = el('g', {}, L);
     // Only the players who touch the ball: the QB and his target on a pass, the runner on a run.
     sc.dots = sc.O.filter(p => p.key).map(p => {
       const isO = p.side === 'o', c = safeColor(isO ? sc.offColor : sc.defColor);
@@ -732,9 +737,9 @@ const Field = (() => {
       }
       return {p, g:outer};
     });
-    sc.shadow = el('ellipse', {rx:.55, ry:.35, fill:'#000', 'fill-opacity':.35}, root);
-    sc.ballEl = el('ellipse', {rx:.62, ry:.4, fill:'#7a4318', stroke:'#fff', 'stroke-width':.12}, root);
-    sc.res = el('g', {opacity:0}, root);
+    sc.shadow = el('ellipse', {rx:.55, ry:.35, fill:'#000', 'fill-opacity':.35}, L);
+    sc.ballEl = el('ellipse', {rx:.62, ry:.4, fill:'#7a4318', stroke:'#fff', 'stroke-width':.12}, L);
+    sc.res = el('g', {opacity:0}, L);
   }
   // A ball in the air is drawn a little higher up the screen than its shadow.
   const lift = (sc, z) => VERTICAL ? [sc.dir * z * 0.55, 0] : [0, -z * 0.55];
@@ -793,7 +798,7 @@ const Field = (() => {
     if (reduce.matches) queueNext(2500);
   }
   async function startReplay(evId) {
-    stopReplay(true);
+    stopReplay(true); stopLive(true);
     $('fsit').innerHTML = '<b>Loading the game…</b>';
     let sum = S.summaries[evId];
     try { if (!sum) sum = await getJSON(API + 'summary?event=' + evId); } catch (e) { $('fsit').innerHTML = '<b>Could not load that game.</b>' + esc(e.message); return; }
@@ -822,13 +827,73 @@ const Field = (() => {
           for (const pl of d.plays || []) { if (seen.has(pl.id)) continue; seen.add(pl.id); if (ok(pl)) items.push({ev:ev.id, pl, sum, t:Date.parse(pl.wallclock || 0) || 0}); }
       }));
       items.sort((a, b) => a.t - b.t || (+a.pl.sequenceNumber || 0) - (+b.pl.sequenceNumber || 0));
-      if (!items.length) { $('fsit').innerHTML = '<b>No passes or runs by your players that day.</b>'; return; }
-      const day = new Date(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8)).toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'});
-      F.rp = {items, i:-1, timer:0, mine:0, label:day + ', ' + evs.length + ' game' + (evs.length === 1 ? '' : 's')};
+      const timed = items.filter(x => x.t);
+      if (!timed.length) { $('fsit').innerHTML = '<b>No passes or runs by your players that day.</b>'; return; }
+      const day = new Date(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8)).toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'});
       if (!rosterIdx) { try { await loadIndex(); } catch {} }
-      toField();
-      nextReplay();
+      startLive(timed, day + ', ' + evs.length + ' game' + (evs.length === 1 ? '' : 's'));
     } catch (e) { $('fsit').innerHTML = '<b>Could not load that day.</b>' + esc(e.message); }
+  }
+  // ---------- live-day replay: plays start at their real kickoff-to-whistle times (sped up), several games can overlap on one field ----------
+  const SPEEDS = [1, 5, 10, 30, 60];
+  function bgShared() {
+    svg.textContent = ''; svg.setAttribute('viewBox', '0 0 120 53.3');
+    const root = F.root = el('g', {}, svg);
+    for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, root);
+    for (const x of [0, 110]) el('rect', {x, y:0, width:10, height:53.3, fill:'#1f5a27'}, root);
+    const g = el('g', {stroke:'#fff', 'stroke-opacity':.6, 'stroke-width':.18}, root);
+    for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3, 'stroke-width':yd % 100 === 0 ? .35 : .18}, g);
+    for (let yd = 1; yd < 100; yd++) if (yd % 5) for (const y of [0.4, 23.2, 29.4, 52.2]) el('line', {x1:10 + yd, y1:y, x2:10 + yd, y2:y + .7}, g);
+    for (let yd = 10; yd < 100; yd += 10) for (const y of [5, 48.3]) el('text', {x:10 + yd, y, fill:'#fff', 'fill-opacity':.55, 'font-size':2.6, 'font-weight':700, 'text-anchor':'middle', 'dominant-baseline':'central'}, root, yd > 50 ? 100 - yd : yd);
+    for (const [x, r, t] of [[5, -90, 'HOME'], [115, 90, 'AWAY']]) el('text', {x, y:CY, fill:'#fff', 'fill-opacity':.45, 'font-size':3.2, 'font-weight':800, 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.6, transform:`rotate(${r} ${x} ${CY})`}, root, t);
+  }
+  function startLive(items, label) {
+    stopReplay(true); stopLive(true); cancelAnimationFrame(F.raf);
+    F.multi = {items, idx:0, speed:10, simStart:items[0].t - 3000, realStart:performance.now(), scenes:[], mine:0, n:0, label, last:null, hdrAt:0};
+    F.scene = null; bgShared(); buttons(); toField();
+    F.raf = requestAnimationFrame(tick);
+  }
+  function liveHeader(simT) {
+    const M = F.multi, clock = new Date(simT).toLocaleTimeString([], {hour:'numeric', minute:'2-digit', second:'2-digit'});
+    let last = '';
+    if (M.last) {
+      const pl = M.last.pl, c = M.last.sum.header.competitions[0], off = c.competitors.find(x => x.team.id === pl.start.team.id)?.team.abbreviation || '';
+      const pp = playPoints(pl, +S.fmt);
+      last = `<br>Latest: ${esc(off)} ${esc(headline(pl).w)}, Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}` + (pp.length ? `<span class="pp fpts">${ptsChips(pp)}</span>` : '');
+    }
+    $('fsit').innerHTML = `<b>${esc(M.label)} · ${esc(clock)}</b>${esc(M.n)} of ${esc(M.items.length)} plays${S.players.length ? ' · your players ' + esc(M.mine.toFixed(1)) + ' pts' : ''}${last}`;
+  }
+  function tick(now) {
+    const M = F.multi; if (!M) return;
+    const simT = M.simStart + (now - M.realStart) * M.speed;
+    let fresh = false;
+    while (M.idx < M.items.length && M.items[M.idx].t <= simT) {
+      const it = M.items[M.idx++]; M.n++;
+      for (const x of playPoints(it.pl, +S.fmt)) if (x.mine) M.mine = Math.round((M.mine + x.v) * 10) / 10;
+      fresh = true; M.last = it;
+      if (simT - it.t > D * M.speed) continue;   // already over (the tab was in the background), so just count it
+      let sc; try { sc = build(it.ev, it.pl, it.sum); } catch { continue; }
+      sc.multi = true; drawField(sc); sc.t0 = now - (simT - it.t) / M.speed; M.scenes.push(sc);
+    }
+    M.scenes = M.scenes.filter(sc => {
+      const age = now - sc.t0; frame(sc, Math.min(1, age / D));
+      if (age > D + 3000) { sc.layer.remove(); return false; }
+      if (age > D + 2000) sc.layer.setAttribute('opacity', Math.max(0, 1 - (age - D - 2000) / 1000));
+      return true;
+    });
+    if (fresh || now - M.hdrAt > 500) { M.hdrAt = now; liveHeader(simT); }
+    if (M.idx >= M.items.length && !M.scenes.length) { liveHeader(simT); F.multi = null; buttons(); $('fsit').insertAdjacentHTML('beforeend', '<br>Replay finished.'); return; }
+    F.raf = requestAnimationFrame(tick);
+  }
+  function setSpeed() {
+    const M = F.multi; if (!M) return;
+    const now = performance.now(), simT = M.simStart + (now - M.realStart) * M.speed;
+    M.speed = SPEEDS[(SPEEDS.indexOf(M.speed) + 1) % SPEEDS.length]; M.simStart = simT; M.realStart = now; buttons();
+  }
+  function stopLive(quiet) {
+    if (!F.multi) return;
+    cancelAnimationFrame(F.raf); F.multi = null;
+    if (!quiet) { F.key = null; update(); }
   }
   function stopReplay(quiet) {
     if (!F.rp) return;
@@ -840,11 +905,12 @@ const Field = (() => {
     return ev && ev.status.type.state !== 'pre' ? ev : null;
   }
   function buttons() {
-    $('fnext').hidden = !F.rp;
-    $('freplay').hidden = !F.scene || !!F.rp;
-    $('fgame').hidden = !!F.rp || !replayable();
-    $('flive').hidden = !F.pin && !F.rp;
-    $('flive').textContent = F.rp ? 'Stop' : 'Back to live';
+    $('fnext').hidden = !F.rp && !F.multi;
+    $('fnext').textContent = F.multi ? F.multi.speed + '× speed' : 'Next';
+    $('freplay').hidden = !F.scene || !!F.rp || !!F.multi;
+    $('fgame').hidden = !!F.rp || !!F.multi || !replayable();
+    $('flive').hidden = !F.pin && !F.rp && !F.multi;
+    $('flive').textContent = F.rp || F.multi ? 'Stop' : 'Back to live';
   }
   const spot = (sc, yl) => yl === 50 ? '50' : yl < 50 ? sc.home.team.abbreviation + ' ' + yl : sc.away.team.abbreviation + ' ' + (100 - yl);
   function show(tg, animate) {
@@ -885,7 +951,7 @@ const Field = (() => {
     return ['No passes or runs by your players this week', 'Field view'];
   }
   function update() {
-    if (F.rp) return;
+    if (F.rp || F.multi) return;
     const tg = target();
     if (!tg) {
       const [msg, head] = emptyMsg(), k = 'empty:' + msg;
@@ -901,14 +967,14 @@ const Field = (() => {
   }
   $('freplay').addEventListener('click', () => { if (F.scene) play(true); });
   $('fgame').addEventListener('click', () => { const ev = replayable(); if (ev) startReplay(ev.id); });
-  $('fnext').addEventListener('click', () => { cancelAnimationFrame(F.raf); nextReplay(); });
-  $('flive').addEventListener('click', () => { if (F.rp) { stopReplay(); return; } F.pin = null; F.key = null; update(); for (const b of $('feed').querySelectorAll('[data-watch]')) b.setAttribute('aria-pressed', 'false'); });
+  $('fnext').addEventListener('click', () => { if (F.multi) { setSpeed(); return; } cancelAnimationFrame(F.raf); nextReplay(); });
+  $('flive').addEventListener('click', () => { if (F.multi) { stopLive(); return; } if (F.rp) { stopReplay(); return; } F.pin = null; F.key = null; update(); for (const b of $('feed').querySelectorAll('[data-watch]')) b.setAttribute('aria-pressed', 'false'); });
   return {
     ok, update,
     pinned: () => F.pin,
     replay: startReplay,
     replayDay: startDay,
-    pin(k) { stopReplay(true); F.pin = k; F.key = null; update(); toField(); },
+    pin(k) { stopReplay(true); stopLive(true); F.pin = k; F.key = null; update(); toField(); },
   };
 })();
 // ---------- my starters: a running total like a fantasy matchup screen ----------

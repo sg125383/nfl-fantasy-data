@@ -1083,20 +1083,27 @@ const Field = (() => {
       const it = M.items[M.idx++]; M.n++;
       for (const x of playPoints(it.pl, +S.fmt)) if (x.mine) { M.mine = Math.round((M.mine + x.v) * 10) / 10; M.tot[x.id] = Math.round(((M.tot[x.id] || 0) + x.v) * 10) / 10; }
       fresh = true; M.last = it;
-      if (simT - it.t > D * M.speed) continue;   // already over (the tab was in the background), so just count it
+      // Already over with a newer play also done (background tab, or after a slide): just count it.
+      const later = M.idx < M.items.length && M.items[M.idx].t <= simT;
+      if (simT - it.t > D * M.speed && later) continue;
       let sc; try { sc = build(it.ev, it.pl, it.sum); } catch { continue; }
-      sc.multi = true; drawField(sc); sc.t0 = now - (simT - it.t) / M.speed; M.scenes.push(sc);
+      sc.multi = true; drawField(sc); sc.t0 = now - (simT - it.t) / M.speed;
+      // A play stays on the field until the next one starts.
+      for (const o of M.scenes) if (o.next == null) o.next = sc.t0;
+      M.scenes.push(sc);
     }
     M.scenes = M.scenes.filter(sc => {
       const age = now - sc.t0; frame(sc, Math.min(1, age / D));
-      if (age > D + 3000) { sc.layer.remove(); return false; }
-      if (age > D + 2000) sc.layer.setAttribute('opacity', Math.max(0, 1 - (age - D - 2000) / 1000));
+      if (sc.next == null) return true;
+      const fadeFrom = Math.max(sc.t0 + D, sc.next);
+      if (now > fadeFrom + 600) { sc.layer.remove(); return false; }
+      if (now > fadeFrom) sc.layer.setAttribute('opacity', Math.max(0, 1 - (now - fadeFrom) / 600));
       return true;
     });
     if (fresh) renderTeam(M.tot, M.label);
     if (fresh || now - M.hdrAt > 500) { M.hdrAt = now; liveHeader(simT); if (!M.dragging) $('fseek').value = Math.round((simT - M.t0) / (M.t1 - M.t0) * 1000); }
     // At the end, keep the clock parked on the last play so the slider still works.
-    if (M.idx >= M.items.length && !M.scenes.length && simT > M.t1) { M.simStart = M.t1; M.realStart = now; }
+    if (M.idx >= M.items.length && simT > M.t1 + D * M.speed) { M.simStart = M.t1; M.realStart = now; }
     F.raf = requestAnimationFrame(tick);
   }
   // Slide along the day: jump the replay clock, then recount everything up to that moment.

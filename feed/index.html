@@ -158,7 +158,7 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
     <div class="fhead"><div class="fsit" id="fsit"></div><button class="fbtn" id="fgame" type="button" hidden>▶ Whole game</button><button class="fbtn" id="freplay" type="button">Replay</button><button class="fbtn" id="fnext" type="button" hidden>Next</button><button class="fbtn live" id="flive" type="button" hidden>Back to live</button></div>
  <div class="fseek" id="fseekbox" hidden><span id="fseek0"></span><input type="range" id="fseek" min="0" max="1000" value="0" aria-label="Replay time"><span id="fseek1"></span></div>
     <svg id="fsvg" viewBox="-3 0 126 53.3" role="img" aria-label="Field view of the play"></svg>
-    <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. Only the passer and receiver, or the runner, are shown.</p>
+    <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. Your players' plays show only the passer and receiver, or the runner. In your favorite team's games all 22 are drawn, and everyone but the ball handlers and tackler is placed to look like a normal formation.</p>
   </section>
   </div>
   <section id="team" aria-label="My starters"></section>
@@ -623,6 +623,11 @@ const Field = (() => {
       trails.push({ball:true, t0:0.22, t1:0.55, kind:'pass'});
       if (!back) trails.push({p:R, t0:0.55, t1:1, kind:'run'});
       carrier = back ? null : R; noTackle = true;
+      // Coverage team fans out across the field and runs downfield; the return team sets up, then blocks toward the returner.
+      O.forEach((p, k) => { if (p === K) return; const lat = -22 + k * 4.4, st = kick ? P(-1, lat) : P(k < 6 ? 0 : -1, k < 6 ? (k - 2.5) * 2 : lat * 0.8);
+        p.kf = [[0, ...st], [SNAP, ...st], [0.55, ...P(dist - 12, lat * 0.6)], [1, ...lerp(P(dist - 12, lat * 0.6), endXY, 0.6)]]; });
+      Dd.forEach((p, k) => { if (p === R) return; const lat = -20 + k * 4, st = kick ? P(dist - 18 - (k % 3) * 6, lat) : P(k < 6 ? 1 : dist - 15, k < 6 ? (k - 2.5) * 2 : lat * 0.7);
+        p.kf = [[0, ...st], [SNAP, ...st], [0.55, ...P(dist - 14, lat * 0.5)], [1, ...lerp(P(dist - 14, lat * 0.5), endXY, 0.4)]]; });
       result = kick ? (back ? 'Touchback' : 'Return') : back ? 'Punt' : 'Punt return';
       if (td) result = 'Touchdown';
     } else if (/^Field Goal/.test(type)) {
@@ -635,6 +640,8 @@ const Field = (() => {
       ball.push({t0:0.85, t1:1, hold:post});
       trails.push({ball:true, t0:0.25, t1:0.85, kind:'pass'});
       endXY = post; carrier = null; noTackle = true; result = good ? 'Field goal good' : 'No good';
+      O.forEach((p, k) => { if (p === K || k > 9) return; p.kf = [[0, ...P(-0.8, (k - 4.5) * 1.5)], [SNAP, ...P(-0.8, (k - 4.5) * 1.5)], [1, ...P(-1.6, (k - 4.5) * 1.5)]]; });
+      Dd.forEach((p, k) => { const st = P(1, (k - 5) * 1.4); p.kf = [[0, ...st], [SNAP, ...st], [0.4, ...P(-0.3, (k - 5) * 1.2)], [1, ...P(-1, (k - 5) * 1.2)]]; });
     } else if (/^Sack$/.test(type)) {
       const qbTok = (t.match(new RegExp('(' + NAME + ')\\s+sacked')) || [])[1];
       endXY = P(gain, 0);
@@ -740,7 +747,7 @@ const Field = (() => {
       if (best) { best.kf[best.kf.length - 1] = [1, clampX(endXY[0] + dir * 1.1), clampY(endXY[1] + 0.4)]; if (tk && fav) tag(best, tk, defC.team.id); }   // tacklers appear in your favorite team's games
     }
     const fdD = pl.start.down > 0 ? Math.min(pl.start.distance || 0, (dir > 0 ? 100 - yl : yl)) : 0;
-    return {pl, evId, dir, realDir, losX, fdX: fdD ? losX + dir * fdD : null, O, Dd, ball, trails, endXY, result, td,
+    return {pl, evId, dir, realDir, fav, losX, fdX: fdD ? losX + dir * fdD : null, O, Dd, ball, trails, endXY, result, td,
       ...teamColors(offC.team, defC.team),
       home, away, homeColor:'#' + (home.team.color || '333'), awayColor:'#' + (away.team.color || '333')};
   }
@@ -805,7 +812,7 @@ const Field = (() => {
     sc.trailEls = sc.trails.map(tr => el('path', tr.kind === 'pass' ? {stroke:'#fff', 'stroke-width':.35, 'stroke-dasharray':'.9 .7'} : tr.kind === 'route' ? {stroke:'#fff', 'stroke-opacity':.45, 'stroke-width':.3} : {stroke:'#ffd23f', 'stroke-width':.55}, sc.gTrail));
     const gp = el('g', {}, L);
     // Only the players who touch the ball: the QB and his target on a pass, the runner on a run.
-    sc.dots = [...sc.O, ...sc.Dd].filter(p => p.key).map(p => {
+    sc.dots = [...sc.O, ...sc.Dd].filter(p => p.key || sc.fav).map(p => {   // favorite team: all 22 players
       const isO = p.side === 'o', c = safeColor(isO ? sc.offColor : sc.defColor);
       const outer = el('g', {}, gp), gg = el('g', {transform:`rotate(${sc.a})`}, outer);
       if (p.hl) el('circle', {r:1.75, fill:'none', stroke:'#e8251a', 'stroke-width':.45}, gg);

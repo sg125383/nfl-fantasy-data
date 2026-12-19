@@ -152,7 +152,7 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
   <section id="field" aria-label="Field view">
     <div class="fhead"><div class="fsit" id="fsit"></div><button class="fbtn" id="fgame" type="button" hidden>▶ Whole game</button><button class="fbtn" id="freplay" type="button">Replay</button><button class="fbtn" id="fnext" type="button" hidden>Next</button><button class="fbtn live" id="flive" type="button" hidden>Back to live</button></div>
     <svg id="fsvg" viewBox="0 0 120 53.3" role="img" aria-label="Field view of the play"></svg>
-    <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. The other players' spots are illustrative.</p>
+    <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. Only the passer and receiver, or the runner, are shown.</p>
   </section>
   <section id="team" aria-label="My starters"></section>
   </div>
@@ -717,7 +717,8 @@ const Field = (() => {
     sc.gTrail = el('g', {fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round'}, root);
     sc.trailEls = sc.trails.map(tr => el('path', tr.kind === 'pass' ? {stroke:'#fff', 'stroke-width':.35, 'stroke-dasharray':'.9 .7'} : tr.kind === 'route' ? {stroke:'#fff', 'stroke-opacity':.45, 'stroke-width':.3} : {stroke:'#ffd23f', 'stroke-width':.55}, sc.gTrail));
     const gp = el('g', {}, root);
-    sc.dots = [...sc.Dd, ...sc.O].map(p => {
+    // Only the players who touch the ball: the QB and his target on a pass, the runner on a run.
+    sc.dots = sc.O.filter(p => p.key).map(p => {
       const isO = p.side === 'o', c = safeColor(isO ? sc.offColor : sc.defColor);
       const outer = el('g', {}, gp), gg = el('g', {transform:`rotate(${sc.a})`}, outer);
       if (p.hl) el('circle', {r:1.75, fill:'none', stroke:'#e8251a', 'stroke-width':.45}, gg);

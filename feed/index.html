@@ -640,7 +640,7 @@ const Field = (() => {
     const T = turn(sc.dir); sc.a = T.a;
     const root = el('g', {transform:T.t}, svg);
     // Zoom to the part of the field where the play happened, like a TV overhead shot.
-    const xs = [sc.losX, sc.losX - sc.dir * 9, sc.endXY[0], ...(sc.fdX != null ? [sc.fdX] : [])];
+    const xs = [sc.losX - sc.dir * 9, sc.losX + sc.dir * 4, sc.endXY[0] + sc.dir * 4, ...(sc.fdX != null ? [sc.fdX] : [])];
     const lo = Math.min(...xs) - 6, hi = Math.max(...xs) + 6, W = Math.min(120, Math.max(50, hi - lo));
     sc.vx = Math.max(0, Math.min(120 - W, (lo + hi) / 2 - W / 2)); sc.vw = W;
     svg.setAttribute('viewBox', `0 ${(sc.dir > 0 ? 120 - sc.vx - W : sc.vx).toFixed(2)} 53.3 ${W.toFixed(2)}`);
@@ -665,7 +665,7 @@ const Field = (() => {
       if (p.num) el('text', {'font-size':1.25, 'font-weight':800, fill:isO ? sc.offInk : sc.defInk, 'text-anchor':'middle', 'dominant-baseline':'central'}, gg, p.num);
       if (p.label) {
         const w = p.label.length * 0.95 + 1.2;
-        const lg = el('g', {transform:'translate(0 -2.9)'}, gg);
+        const lg = el('g', {transform:`translate(0 ${isO ? -2.9 : 2.9})`}, gg);
         el('rect', {x:-w / 2, y:-1.05, width:w, height:2.1, rx:.5, fill:p.hl ? '#e8251a' : 'rgba(10,12,16,.82)'}, lg);
         el('text', {'font-size':1.45, 'font-weight':700, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central'}, lg, p.label);
       }

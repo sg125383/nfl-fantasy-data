@@ -162,7 +162,7 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
     <label>Week<select id="week"></select></label>
     <label>Scoring<select id="fmt"><option value="1">PPR</option><option value="0.5">Half PPR</option><option value="0">Standard</option></select></label>
   </div>
-  <p class="note">Live plays from ESPN's public game feed, checked every 10 seconds during your games. Fantasy points are estimates. Your follows are saved on this device.</p>
+  <p class="note">Live plays from ESPN's public game feed, checked every 3 seconds during your games. Fantasy points are estimates. Your follows are saved on this device.</p>
 </div></dialog>
 <script>
 {
@@ -351,8 +351,11 @@ async function refresh(force) {
       const state = ev.status.type.state, have = S.summaries[ev.id];
       if (state === 'pre') return;
       if (have && have._final) return;
+      // The scoreboard names each live game's latest play; only pull the big play-by-play when that changes (or every 15s to be safe).
+      const last = ev.competitions[0].situation?.lastPlay?.id;
+      if (have && state === 'in' && last && have._last === last && Date.now() - have._at < 15e3) return;
       const s = await getJSON(API + 'summary?event=' + ev.id);
-      s._final = state === 'post'; S.summaries[ev.id] = s;
+      s._final = state === 'post'; s._last = ev.competitions[0].situation?.lastPlay?.id; s._at = Date.now(); S.summaries[ev.id] = s;
     }));
     $('err').hidden = true;
     S.loaded = true;
@@ -361,7 +364,7 @@ async function refresh(force) {
   render();
   clearTimeout(timer);
   const live = S.events.some(ev => ev.status.type.state === 'in');
-  timer = setTimeout(refresh, live ? 10e3 : 120e3);
+  timer = setTimeout(refresh, live ? 3e3 : 120e3);
 }
 function showErr(e) { $('err').textContent = 'Could not reach the live feed: ' + (e.message || e) + '. Retrying.'; $('err').hidden = false; }
 

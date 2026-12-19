@@ -117,7 +117,7 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
 <main class="wrap">
   <p id="err" hidden></p>
   <section id="field" aria-label="Field view">
-    <div class="fhead"><div class="fsit" id="fsit"></div><button class="fbtn" id="freplay" type="button">Replay</button><button class="fbtn live" id="flive" type="button" hidden>Back to live</button></div>
+    <div class="fhead"><div class="fsit" id="fsit"></div><button class="fbtn" id="fgame" type="button" hidden>▶ Whole game</button><button class="fbtn" id="freplay" type="button">Replay</button><button class="fbtn" id="fnext" type="button" hidden>Next</button><button class="fbtn live" id="flive" type="button" hidden>Back to live</button></div>
     <svg id="fsvg" viewBox="0 35 53.3 50" role="img" aria-label="Field view of the play"></svg>
     <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. The other players' spots are illustrative.</p>
   </section>
@@ -504,8 +504,8 @@ const Field = (() => {
   const followed = (tok, teamId) => tok && S.players.some(p => p.teamId === teamId && new RegExp('^' + nameRe(p) + '$', 'i').test(tok));
 
   // ---------- build one play as moving circles ----------
-  function build(evId, pl) {
-    const s = S.summaries[evId], comp = s.header.competitions[0];
+  function build(evId, pl, sum) {
+    const s = sum || S.summaries[evId], comp = s.header.competitions[0];
     const offId = pl.start.team.id;
     const offC = comp.competitors.find(c => c.team.id === offId), defC = comp.competitors.find(c => c.team.id !== offId);
     const home = comp.competitors.find(c => c.homeAway === 'home'), away = comp.competitors.find(c => c.homeAway === 'away');
@@ -706,20 +706,61 @@ const Field = (() => {
     const sc = F.scene; if (!sc) return;
     if (!animate || reduce.matches) { frame(sc, 1); return; }
     F.start = performance.now();
-    const step = now => { const t = Math.min(1, (now - F.start) / D); frame(sc, t); if (t < 1) F.raf = requestAnimationFrame(step); };
+    const step = now => { const t = Math.min(1, (now - F.start) / D); frame(sc, t); if (t < 1) F.raf = requestAnimationFrame(step); else if (F.rp) queueNext(1300); };
     F.raf = requestAnimationFrame(step);
+  }
+  // ---------- replay a whole game, every pass and run by both offenses, in order ----------
+  function queueNext(ms) { clearTimeout(F.rp.timer); F.rp.timer = setTimeout(nextReplay, ms); }
+  function nextReplay() {
+    const rp = F.rp; if (!rp) return;
+    clearTimeout(rp.timer);
+    if (rp.i + 1 >= rp.plays.length) { stopReplay(); return; }
+    rp.i++;
+    show({ev:rp.ev, pl:rp.plays[rp.i], sum:rp.sum}, true);
+    if (reduce.matches) queueNext(2500);
+  }
+  async function startReplay(evId) {
+    stopReplay(true);
+    $('fsit').innerHTML = '<b>Loading the game…</b>';
+    let sum = S.summaries[evId];
+    try { if (!sum) sum = await getJSON(API + 'summary?event=' + evId); } catch (e) { $('fsit').innerHTML = '<b>Could not load that game.</b>' + esc(e.message); return; }
+    const plays = [], seen = new Set();
+    for (const d of [...(sum.drives?.previous || []), ...(sum.drives?.current ? [sum.drives.current] : [])])
+      for (const pl of d.plays || []) { if (seen.has(pl.id)) continue; seen.add(pl.id); if (TYPES.test(pl.type?.text || '') && pl.start?.yardLine != null && pl.start?.team?.id && !/\bno play\b|\bkneels\b/i.test(playText(pl))) plays.push(pl); }
+    if (!plays.length) { $('fsit').innerHTML = '<b>No passes or runs in that game yet.</b>'; return; }
+    F.rp = {ev:evId, sum, plays, i:-1, timer:0};
+    if (!rosterIdx) { try { await loadIndex(); } catch {} }
+    $('field').scrollIntoView({behavior:reduce.matches ? 'auto' : 'smooth', block:'start'});
+    nextReplay();
+  }
+  function stopReplay(quiet) {
+    if (!F.rp) return;
+    clearTimeout(F.rp.timer); F.rp = null;
+    if (!quiet) { F.key = null; update(); }
+  }
+  function replayable() {
+    const ev = S.events.find(e => e.id === S.game) || S.events.filter(e => e.status.type.state !== 'pre').sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
+    return ev && ev.status.type.state !== 'pre' ? ev : null;
+  }
+  function buttons() {
+    $('fnext').hidden = !F.rp;
+    $('freplay').hidden = !F.scene || !!F.rp;
+    $('fgame').hidden = !!F.rp || !replayable();
+    $('flive').hidden = !F.pin && !F.rp;
+    $('flive').textContent = F.rp ? 'Stop' : 'Back to live';
   }
   const spot = (sc, yl) => yl === 50 ? '50' : yl < 50 ? sc.home.team.abbreviation + ' ' + yl : sc.away.team.abbreviation + ' ' + (100 - yl);
   function show(tg, animate) {
-    try { F.scene = build(tg.ev, tg.pl); } catch (e) { F.scene = null; empty('This play could not be drawn.'); return; }
+    try { F.scene = build(tg.ev, tg.pl, tg.sum); } catch (e) { F.scene = null; empty('This play could not be drawn.'); return; }
     const sc = F.scene, pl = tg.pl, st = pl.start;
     drawField(sc);
     const off = st.team.id === sc.home.team.id ? sc.home.team : sc.away.team;
     const dn = st.down > 0 ? `${['', '1st', '2nd', '3rd', '4th'][st.down]} & ${st.distance >= (sc.dir > 0 ? 100 - st.yardLine : st.yardLine) ? 'Goal' : st.distance} at ` : '';
     const hl = headline(pl);
-    $('fsit').innerHTML = `<b class="${sc.td ? 'td' : ''}">${esc(off.abbreviation)} ${esc(hl.w)}</b>${esc(dn + spot(sc, +st.yardLine))} · Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}`;
+    const prog = F.rp ? ` · play ${F.rp.i + 1} of ${F.rp.plays.length}` : '';
+    $('fsit').innerHTML = `<b class="${sc.td ? 'td' : ''}">${esc(off.abbreviation)} ${esc(hl.w)}</b>${esc(dn + spot(sc, +st.yardLine))} · Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}${esc(prog)}`;
     svg.setAttribute('aria-label', 'Field view: ' + (pl.text || ''));
-    $('flive').hidden = !F.pin; $('freplay').hidden = false;
+    buttons();
     play(animate);
   }
   // With nothing to draw yet, keep an empty field on screen and say what's next.
@@ -736,7 +777,7 @@ const Field = (() => {
     el('rect', {x:-w / 2, y:-2.4, width:w, height:4.8, rx:1.2, fill:'rgba(10,12,16,.82)'}, pg);
     el('text', {x:0, y:0, 'font-size':fs, 'font-weight':700, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central'}, pg, msg);
     svg.setAttribute('aria-label', 'Field view: ' + msg);
-    $('flive').hidden = true; $('freplay').hidden = true;
+    buttons();
   }
   function emptyMsg() {
     if (!S.loaded) return ['Loading plays…', 'Field view'];
@@ -747,6 +788,7 @@ const Field = (() => {
     return ['No passes or runs by your players this week', 'Field view'];
   }
   function update() {
+    if (F.rp) return;
     const tg = target();
     if (!tg) {
       const [msg, head] = emptyMsg(), k = 'empty:' + msg;
@@ -755,17 +797,20 @@ const Field = (() => {
     }
     if (!rosterIdx && !F.indexAsked) { F.indexAsked = true; loadIndex().then(() => { if (F.scene) show({ev:F.scene.evId, pl:F.scene.pl}, false); }).catch(() => {}); }
     const k = keyOf(tg.ev, tg.pl);
-    $('flive').hidden = !F.pin;
+    buttons();
     if (k === F.key) return;
     F.key = k;
     show(tg, true);
   }
   $('freplay').addEventListener('click', () => { if (F.scene) play(true); });
-  $('flive').addEventListener('click', () => { F.pin = null; F.key = null; update(); for (const b of $('feed').querySelectorAll('[data-watch]')) b.setAttribute('aria-pressed', 'false'); });
+  $('fgame').addEventListener('click', () => { const ev = replayable(); if (ev) startReplay(ev.id); });
+  $('fnext').addEventListener('click', () => { cancelAnimationFrame(F.raf); nextReplay(); });
+  $('flive').addEventListener('click', () => { if (F.rp) { stopReplay(); return; } F.pin = null; F.key = null; update(); for (const b of $('feed').querySelectorAll('[data-watch]')) b.setAttribute('aria-pressed', 'false'); });
   return {
     ok, update,
     pinned: () => F.pin,
-    pin(k) { F.pin = k; F.key = null; update(); $('field').scrollIntoView({behavior:reduce.matches ? 'auto' : 'smooth', block:'center'}); },
+    replay: startReplay,
+    pin(k) { stopReplay(true); F.pin = k; F.key = null; update(); $('field').scrollIntoView({behavior:reduce.matches ? 'auto' : 'smooth', block:'center'}); },
   };
 })();
 // ---------- import a roster (from the Lineup Planner link, or pasted) ----------
@@ -803,6 +848,8 @@ $('impgo').addEventListener('click', () => {
   importPlayers(list).then(() => { $('implist').value = ''; $('imp').open = false; }).catch(e => { $('impmsg').textContent = 'Import failed: ' + e.message; $('impmsg').hidden = false; });
 });
 function importFromHash() {
+  const rp = location.hash.match(/^#replay=(\d+)/);
+  if (rp) { Field.replay(rp[1]); return; }
   const m = location.hash.match(/^#import=([^&]*)(?:&fmt=([\d.]+))?/);
   if (!m) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch {}

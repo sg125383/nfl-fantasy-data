@@ -466,9 +466,14 @@ $('games').addEventListener('click', e => {
 });
 $('more').addEventListener('click', () => { S.limit += 150; render(); });
 
-// Primetime = night kickoffs, 7 PM Eastern or later (Thursday, Sunday and Monday night, plus Saturday and holiday night games).
+// Primetime = the national-TV games: night kickoffs (7 PM Eastern or later), plus any game that has its
+// time slot to itself (Saturday and holiday afternoon games, international morning games).
 const ET_HOUR = new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York', hour:'numeric', hourCycle:'h23'});
-const isPrime = ev => { const h = +ET_HOUR.format(new Date(ev.date)); return h >= 19 || h < 4; };
+const isPrime = (ev, all) => {
+  const h = +ET_HOUR.format(new Date(ev.date)); if (h >= 19 || h < 4) return true;
+  const t = Date.parse(ev.date);
+  return !(all || []).some(o => o !== ev && Math.abs(Date.parse(o.date) - t) < 90 * 60e3);
+};
 const primeView = () => S.view === 'prime';
 const followedTeamIds = () => new Set([...S.teams.map(t => t.id), ...S.players.map(p => p.teamId)]);
 let busy = false, timer;
@@ -479,7 +484,7 @@ async function refresh(force) {
     const sb = await getJSON(url);
     loadWeekMenu(sb);
     const ids = followedTeamIds();
-    S.events = (sb.events || []).filter(S.view === 'prime' ? isPrime : ev => ev.competitions[0].competitors.some(c => ids.has(c.team.id)));
+    S.events = (sb.events || []).filter(S.view === 'prime' ? ev => isPrime(ev, sb.events) : ev => ev.competitions[0].competitors.some(c => ids.has(c.team.id)));
     await Promise.all(S.events.map(async ev => {
       const state = ev.status.type.state, have = S.summaries[ev.id];
       if (state === 'pre') return;

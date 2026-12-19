@@ -116,7 +116,7 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
 </div></header>
 <main class="wrap">
   <p id="err" hidden></p>
-  <section id="field" hidden aria-label="Field view">
+  <section id="field" aria-label="Field view">
     <div class="fhead"><div class="fsit" id="fsit"></div><button class="fbtn" id="freplay" type="button">Replay</button><button class="fbtn live" id="flive" type="button" hidden>Back to live</button></div>
     <svg id="fsvg" viewBox="0 0 120 53.3" role="img" aria-label="Field view of the play"></svg>
     <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. The other players' spots are illustrative.</p>
@@ -324,6 +324,7 @@ async function refresh(force) {
       s._final = state === 'post'; S.summaries[ev.id] = s;
     }));
     $('err').hidden = true;
+    S.loaded = true;
   } catch (e) { showErr(e); }
   busy = false;
   render();
@@ -703,7 +704,7 @@ const Field = (() => {
   }
   const spot = (sc, yl) => yl === 50 ? '50' : yl < 50 ? sc.home.team.abbreviation + ' ' + yl : sc.away.team.abbreviation + ' ' + (100 - yl);
   function show(tg, animate) {
-    try { F.scene = build(tg.ev, tg.pl); } catch (e) { F.scene = null; $('field').hidden = true; return; }
+    try { F.scene = build(tg.ev, tg.pl); } catch (e) { F.scene = null; empty('This play could not be drawn.'); return; }
     const sc = F.scene, pl = tg.pl, st = pl.start;
     drawField(sc);
     const off = st.team.id === sc.home.team.id ? sc.home.team : sc.away.team;
@@ -711,13 +712,39 @@ const Field = (() => {
     const hl = headline(pl);
     $('fsit').innerHTML = `<b class="${sc.td ? 'td' : ''}">${esc(off.abbreviation)} ${esc(hl.w)}</b>${esc(dn + spot(sc, +st.yardLine))} · Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}`;
     svg.setAttribute('aria-label', 'Field view: ' + (pl.text || ''));
-    $('flive').hidden = !F.pin;
+    $('flive').hidden = !F.pin; $('freplay').hidden = false;
     play(animate);
+  }
+  // With nothing to draw yet, keep an empty field on screen and say what's next.
+  function empty(msg) {
+    cancelAnimationFrame(F.raf);
+    svg.textContent = ''; svg.setAttribute('viewBox', '0 0 120 53.3');
+    for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, svg);
+    for (const x of [0, 110]) el('rect', {x, y:0, width:10, height:53.3, fill:'#245f2c'}, svg);
+    const g = el('g', {stroke:'#fff', 'stroke-opacity':.5, 'stroke-width':.18}, svg);
+    for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3}, g);
+    for (let yd = 10; yd < 100; yd += 10) el('text', {x:10 + yd, y:8, fill:'#fff', 'fill-opacity':.5, 'font-size':2.6, 'font-weight':700, 'text-anchor':'middle', 'dominant-baseline':'central'}, svg, yd > 50 ? 100 - yd : yd);
+    const w = Math.min(100, msg.length * 1.35 + 6);
+    el('rect', {x:60 - w / 2, y:CY - 2.6, width:w, height:5.2, rx:1.2, fill:'rgba(10,12,16,.82)'}, svg);
+    el('text', {x:60, y:CY, 'font-size':2.3, 'font-weight':700, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central'}, svg, msg);
+    svg.setAttribute('aria-label', 'Field view: ' + msg);
+    $('flive').hidden = true; $('freplay').hidden = true;
+  }
+  function emptyMsg() {
+    if (!S.loaded) return ['Loading plays…', 'Field view'];
+    if (!S.teams.length && !S.players.length) return ['Follow players to see their plays here', 'Field view'];
+    const next = S.events.filter(ev => ev.status.type.state === 'pre').sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0];
+    if (S.events.some(ev => ev.status.type.state === 'in')) return ['Waiting for your players\' next pass or run', 'Live'];
+    if (next) return ['Next up: ' + next.shortName + ', ' + new Date(next.date).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}), 'No plays yet'];
+    return ['No passes or runs by your players this week', 'Field view'];
   }
   function update() {
     const tg = target();
-    $('field').hidden = !tg;
-    if (!tg) { F.key = null; return; }
+    if (!tg) {
+      const [msg, head] = emptyMsg(), k = 'empty:' + msg;
+      if (F.key !== k) { F.key = k; F.scene = null; empty(msg); $('fsit').innerHTML = `<b>${esc(head)}</b>Plays draw here as they happen.`; }
+      return;
+    }
     if (!rosterIdx && !F.indexAsked) { F.indexAsked = true; loadIndex().then(() => { if (F.scene) show({ev:F.scene.evId, pl:F.scene.pl}, false); }).catch(() => {}); }
     const k = keyOf(tg.ev, tg.pl);
     $('flive').hidden = !F.pin;
@@ -725,7 +752,7 @@ const Field = (() => {
     F.key = k;
     show(tg, true);
   }
-  $('freplay').addEventListener('click', () => play(true));
+  $('freplay').addEventListener('click', () => { if (F.scene) play(true); });
   $('flive').addEventListener('click', () => { F.pin = null; F.key = null; update(); for (const b of $('feed').querySelectorAll('[data-watch]')) b.setAttribute('aria-pressed', 'false'); });
   return {
     ok, update,

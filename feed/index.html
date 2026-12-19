@@ -647,8 +647,8 @@ const Field = (() => {
     svg.setAttribute('viewBox', VERTICAL ? `0 ${(sc.dir > 0 ? 120 - sc.vx - W : sc.vx).toFixed(2)} 53.3 ${W.toFixed(2)}` : `${sc.vx.toFixed(2)} 0 ${W.toFixed(2)} 53.3`);
     const up = (x, y) => `rotate(${sc.a} ${x} ${y})`;
     for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, root);
-    const ez = (x, c, abbr) => { el('rect', {x, y:0, width:10, height:53.3, fill:safeColor(c)}, root); el('text', {x:x + 5, y:CY, fill:'#fff', 'font-size':4.2, 'font-weight':800, 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.6, transform:up(x + 5, CY), opacity:.9}, root, abbr); };
-    ez(0, sc.homeColor, sc.home.team.abbreviation); ez(110, sc.awayColor, sc.away.team.abbreviation);
+    const ez = (x, c, abbr, rot) => { el('rect', {x, y:0, width:10, height:53.3, fill:safeColor(c)}, root); el('text', {x:x + 5, y:CY, fill:'#fff', 'font-size':4.2, 'font-weight':800, 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.6, transform:VERTICAL ? up(x + 5, CY) : `rotate(${rot} ${x + 5} ${CY})`, opacity:.9}, root, abbr); };
+    ez(0, sc.homeColor, sc.home.team.abbreviation, -90); ez(110, sc.awayColor, sc.away.team.abbreviation, 90);
     const g = el('g', {stroke:'#fff', 'stroke-opacity':.6, 'stroke-width':.18}, root);
     for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3, 'stroke-width':yd % 100 === 0 ? .35 : .18}, g);
     for (let yd = 1; yd < 100; yd++) if (yd % 5) for (const y of [0.4, 23.2, 29.4, 52.2]) el('line', {x1:10 + yd, y1:y, x2:10 + yd, y2:y + .7}, g);

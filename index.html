@@ -92,7 +92,7 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
 .fsit b.td{color:var(--red)}
 .fbtn{flex:none;border:0;background:var(--bg);border-radius:999px;min-height:36px;padding:6px 12px;font-size:14px;font-weight:600}
 .fbtn.live{background:var(--red);color:#fff}
-#fsvg{display:block;width:100%;height:auto;border-radius:10px;background:#2b7535;touch-action:manipulation}
+#fsvg{display:block;width:100%;height:auto;max-height:68vh;border-radius:10px;background:#2b7535;touch-action:manipulation}
 #fsvg text{font-family:"Inter Tight",Inter,sans-serif;pointer-events:none}
 .fcap{font-size:12px;color:var(--mute);margin:8px 2px 0}
 .watch{border:0;background:var(--bg);border-radius:999px;padding:3px 10px;min-height:30px;font-size:13px;font-weight:600;color:var(--ink)}
@@ -117,8 +117,8 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
 <main class="wrap">
   <p id="err" hidden></p>
   <section id="field" aria-label="Field view">
-    <div class="fhead"><div class="fsit" id="fsit"></div><button class="fbtn" id="freplay" type="button">Replay</button><button class="fbtn live" id="flive" type="button" hidden>Back to live</button></div>
-    <svg id="fsvg" viewBox="0 0 120 53.3" role="img" aria-label="Field view of the play"></svg>
+    <div class="fhead"><div class="fsit" id="fsit"></div><button class="fbtn" id="fgame" type="button" hidden>▶ Whole game</button><button class="fbtn" id="freplay" type="button">Replay</button><button class="fbtn" id="fnext" type="button" hidden>Next</button><button class="fbtn live" id="flive" type="button" hidden>Back to live</button></div>
+    <svg id="fsvg" viewBox="0 35 53.3 50" role="img" aria-label="Field view of the play"></svg>
     <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. The other players' spots are illustrative.</p>
   </section>
   <ol id="feed"></ol>
@@ -504,8 +504,8 @@ const Field = (() => {
   const followed = (tok, teamId) => tok && S.players.some(p => p.teamId === teamId && new RegExp('^' + nameRe(p) + '$', 'i').test(tok));
 
   // ---------- build one play as moving circles ----------
-  function build(evId, pl) {
-    const s = S.summaries[evId], comp = s.header.competitions[0];
+  function build(evId, pl, sum) {
+    const s = sum || S.summaries[evId], comp = s.header.competitions[0];
     const offId = pl.start.team.id;
     const offC = comp.competitors.find(c => c.team.id === offId), defC = comp.competitors.find(c => c.team.id !== offId);
     const home = comp.competitors.find(c => c.homeAway === 'home'), away = comp.competitors.find(c => c.homeAway === 'away');
@@ -633,64 +633,71 @@ const Field = (() => {
   // ---------- drawing ----------
   const el = (tag, attrs, parent, text) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
   const safeColor = c => /^#[0-9a-f]{3,6}$/i.test(c) ? c : '#555';
+  // The field is drawn lengthwise in yards, then turned upright so the offense always moves up the screen.
+  const turn = dir => dir > 0 ? {t:'translate(0 120) rotate(-90)', a:90} : {t:'translate(53.3 0) rotate(90)', a:-90};
   function drawField(sc) {
     svg.textContent = '';
+    const T = turn(sc.dir); sc.a = T.a;
+    const root = el('g', {transform:T.t}, svg);
     // Zoom to the part of the field where the play happened, like a TV overhead shot.
-    const xs = [sc.losX, sc.losX - sc.dir * 9, sc.endXY[0], ...(sc.fdX != null ? [sc.fdX] : [])];
-    const lo = Math.min(...xs) - 6, hi = Math.max(...xs) + 6, W = Math.min(120, Math.max(64, hi - lo));
+    const xs = [sc.losX - sc.dir * 9, sc.losX + sc.dir * 4, sc.endXY[0] + sc.dir * 4, ...(sc.fdX != null ? [sc.fdX] : [])];
+    const lo = Math.min(...xs) - 6, hi = Math.max(...xs) + 6, W = Math.min(120, Math.max(50, hi - lo));
     sc.vx = Math.max(0, Math.min(120 - W, (lo + hi) / 2 - W / 2)); sc.vw = W;
-    svg.setAttribute('viewBox', `${sc.vx.toFixed(2)} 0 ${W.toFixed(2)} 53.3`);
-    for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, svg);
-    const ez = (x, c, abbr, rot) => { el('rect', {x, y:0, width:10, height:53.3, fill:safeColor(c)}, svg); el('text', {x:x + 5, y:CY, fill:'#fff', 'font-size':4.2, 'font-weight':800, 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.6, transform:`rotate(${rot} ${x + 5} ${CY})`, opacity:.9}, svg, abbr); };
-    ez(0, sc.homeColor, sc.home.team.abbreviation, -90); ez(110, sc.awayColor, sc.away.team.abbreviation, 90);
-    const g = el('g', {stroke:'#fff', 'stroke-opacity':.6, 'stroke-width':.18}, svg);
+    svg.setAttribute('viewBox', `0 ${(sc.dir > 0 ? 120 - sc.vx - W : sc.vx).toFixed(2)} 53.3 ${W.toFixed(2)}`);
+    const up = (x, y) => `rotate(${sc.a} ${x} ${y})`;
+    for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, root);
+    const ez = (x, c, abbr) => { el('rect', {x, y:0, width:10, height:53.3, fill:safeColor(c)}, root); el('text', {x:x + 5, y:CY, fill:'#fff', 'font-size':4.2, 'font-weight':800, 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.6, transform:up(x + 5, CY), opacity:.9}, root, abbr); };
+    ez(0, sc.homeColor, sc.home.team.abbreviation); ez(110, sc.awayColor, sc.away.team.abbreviation);
+    const g = el('g', {stroke:'#fff', 'stroke-opacity':.6, 'stroke-width':.18}, root);
     for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3, 'stroke-width':yd % 100 === 0 ? .35 : .18}, g);
     for (let yd = 1; yd < 100; yd++) if (yd % 5) for (const y of [0.4, 23.2, 29.4, 52.2]) el('line', {x1:10 + yd, y1:y, x2:10 + yd, y2:y + .7}, g);
-    for (let yd = 10; yd < 100; yd += 10) { const n = yd > 50 ? 100 - yd : yd; for (const [y, r] of [[8, 0], [45.3, 180]]) el('text', {x:10 + yd, y, fill:'#fff', 'fill-opacity':.55, 'font-size':2.6, 'font-weight':700, 'text-anchor':'middle', 'dominant-baseline':'central', transform:r ? `rotate(180 ${10 + yd} ${y})` : ''}, svg, n); }
-    el('line', {x1:sc.losX, y1:0, x2:sc.losX, y2:53.3, stroke:'#4c8dff', 'stroke-width':.45}, svg);
-    if (sc.fdX != null) el('line', {x1:sc.fdX, y1:0, x2:sc.fdX, y2:53.3, stroke:'#ffd23f', 'stroke-width':.45}, svg);
-    sc.gTrail = el('g', {fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round'}, svg);
+    for (let yd = 10; yd < 100; yd += 10) { const n = yd > 50 ? 100 - yd : yd; for (const y of [5, 48.3]) el('text', {x:10 + yd, y, fill:'#fff', 'fill-opacity':.55, 'font-size':2.6, 'font-weight':700, 'text-anchor':'middle', 'dominant-baseline':'central', transform:up(10 + yd, y)}, root, n); }
+    el('line', {x1:sc.losX, y1:0, x2:sc.losX, y2:53.3, stroke:'#4c8dff', 'stroke-width':.45}, root);
+    if (sc.fdX != null) el('line', {x1:sc.fdX, y1:0, x2:sc.fdX, y2:53.3, stroke:'#ffd23f', 'stroke-width':.45}, root);
+    sc.gTrail = el('g', {fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round'}, root);
     sc.trailEls = sc.trails.map(tr => el('path', tr.kind === 'pass' ? {stroke:'#fff', 'stroke-width':.35, 'stroke-dasharray':'.9 .7'} : tr.kind === 'route' ? {stroke:'#fff', 'stroke-opacity':.45, 'stroke-width':.3} : {stroke:'#ffd23f', 'stroke-width':.55}, sc.gTrail));
-    const gp = el('g', {}, svg);
+    const gp = el('g', {}, root);
     sc.dots = [...sc.Dd, ...sc.O].map(p => {
       const isO = p.side === 'o', c = safeColor(isO ? sc.offColor : sc.defColor);
-      const gg = el('g', {}, gp);
+      const outer = el('g', {}, gp), gg = el('g', {transform:`rotate(${sc.a})`}, outer);
       if (p.hl) el('circle', {r:1.75, fill:'none', stroke:'#e8251a', 'stroke-width':.45}, gg);
       el('circle', {r:1.15, fill:c, stroke:isO ? '#fff' : '#111', 'stroke-opacity':isO ? 1 : .55, 'stroke-width':.22}, gg);
       if (p.num) el('text', {'font-size':1.25, 'font-weight':800, fill:isO ? sc.offInk : sc.defInk, 'text-anchor':'middle', 'dominant-baseline':'central'}, gg, p.num);
       if (p.label) {
         const w = p.label.length * 0.95 + 1.2;
-        const lg = el('g', {transform:'translate(0 -2.9)'}, gg);
+        const lg = el('g', {transform:`translate(0 ${isO ? -2.9 : 2.9})`}, gg);
         el('rect', {x:-w / 2, y:-1.05, width:w, height:2.1, rx:.5, fill:p.hl ? '#e8251a' : 'rgba(10,12,16,.82)'}, lg);
         el('text', {'font-size':1.45, 'font-weight':700, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central'}, lg, p.label);
       }
-      return {p, g:gg};
+      return {p, g:outer};
     });
-    sc.shadow = el('ellipse', {rx:.55, ry:.35, fill:'#000', 'fill-opacity':.35}, svg);
-    sc.ballEl = el('ellipse', {rx:.62, ry:.4, fill:'#7a4318', stroke:'#fff', 'stroke-width':.12}, svg);
-    sc.res = el('g', {opacity:0}, svg);
+    sc.shadow = el('ellipse', {rx:.55, ry:.35, fill:'#000', 'fill-opacity':.35}, root);
+    sc.ballEl = el('ellipse', {rx:.62, ry:.4, fill:'#7a4318', stroke:'#fff', 'stroke-width':.12}, root);
+    sc.res = el('g', {opacity:0}, root);
   }
   function frame(sc, t) {
     for (const d of sc.dots) { const [x, y] = at(d.p.kf, t); d.g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`); }
     const [bx, by, bz] = ballAt(sc, t);
     sc.shadow.setAttribute('cx', bx); sc.shadow.setAttribute('cy', by);
-    sc.ballEl.setAttribute('cx', bx); sc.ballEl.setAttribute('cy', by - bz * 0.55);
-    sc.ballEl.setAttribute('transform', `rotate(${sc.dir > 0 ? 0 : 180} ${bx} ${by - bz * 0.55}) scale(1)`);
+    sc.ballEl.setAttribute('cx', bx + sc.dir * bz * 0.55); sc.ballEl.setAttribute('cy', by);
     const s = 1 + bz * 0.06; sc.ballEl.setAttribute('rx', .62 * s); sc.ballEl.setAttribute('ry', .4 * s);
     sc.trails.forEach((tr, i) => {
       if (t <= tr.t0) { sc.trailEls[i].setAttribute('d', ''); return; }
       const t1 = Math.min(t, tr.t1), pts = [];
       for (let k = 0; k <= 24; k++) {
         const tt = tr.t0 + (t1 - tr.t0) * k / 24;
-        if (tr.ball) { const b = ballAt(sc, tt); pts.push([b[0], b[1] - b[2] * 0.55]); } else pts.push(at(tr.p.kf, tt));
+        if (tr.ball) { const b = ballAt(sc, tt); pts.push([b[0] + sc.dir * b[2] * 0.55, b[1]]); } else pts.push(at(tr.p.kf, tt));
       }
       sc.trailEls[i].setAttribute('d', 'M' + pts.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L'));
     });
     if (t >= 1 && !sc.res.firstChild) {
       const [x, y] = sc.endXY, w = sc.result.length * 1.25 + 2.4;
-      const cx = Math.max(sc.vx + w / 2 + 1, Math.min(sc.vx + sc.vw - w / 2 - 1, x)), cy = y > 9 ? y - 6.2 : y + 5.2;
-      el('rect', {x:cx - w / 2, y:cy - 1.6, width:w, height:3.2, rx:.8, fill:sc.td ? '#e8251a' : '#0e1013'}, sc.res);
-      el('text', {x:cx, y:cy, 'font-size':1.9, 'font-weight':800, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.1}, sc.res, sc.result.toUpperCase());
+      // On screen: above the ball carrier, unless that runs off the top of the view.
+      const edge = sc.dir > 0 ? sc.vx + sc.vw : sc.vx, off = Math.abs(edge - x) > 9 ? -6.2 : 5.2;
+      const sxc = Math.max(w / 2 + 1, Math.min(52.3 - w / 2, sc.dir > 0 ? y : 53.3 - y)), yy = sc.dir > 0 ? sxc : 53.3 - sxc;
+      const pg = el('g', {transform:`translate(${x} ${yy}) rotate(${sc.a}) translate(0 ${off})`}, sc.res);
+      el('rect', {x:-w / 2, y:-1.6, width:w, height:3.2, rx:.8, fill:sc.td ? '#e8251a' : '#0e1013'}, pg);
+      el('text', {x:0, y:0, 'font-size':1.9, 'font-weight':800, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.1}, pg, sc.result.toUpperCase());
       sc.res.setAttribute('opacity', 1);
     }
   }
@@ -699,36 +706,80 @@ const Field = (() => {
     const sc = F.scene; if (!sc) return;
     if (!animate || reduce.matches) { frame(sc, 1); return; }
     F.start = performance.now();
-    const step = now => { const t = Math.min(1, (now - F.start) / D); frame(sc, t); if (t < 1) F.raf = requestAnimationFrame(step); };
+    const step = now => { const t = Math.min(1, (now - F.start) / D); frame(sc, t); if (t < 1) F.raf = requestAnimationFrame(step); else if (F.rp) queueNext(1300); };
     F.raf = requestAnimationFrame(step);
+  }
+  // ---------- replay a whole game, every pass and run by both offenses, in order ----------
+  // Scroll so the field sits just under the sticky header.
+  function toField() { const top = $('field').getBoundingClientRect().top + scrollY - document.querySelector('header').offsetHeight - 8; scrollTo({top:Math.max(0, top), behavior:reduce.matches ? 'auto' : 'smooth'}); }
+  function queueNext(ms) { clearTimeout(F.rp.timer); F.rp.timer = setTimeout(nextReplay, ms); }
+  function nextReplay() {
+    const rp = F.rp; if (!rp) return;
+    clearTimeout(rp.timer);
+    if (rp.i + 1 >= rp.plays.length) { stopReplay(); return; }
+    rp.i++;
+    show({ev:rp.ev, pl:rp.plays[rp.i], sum:rp.sum}, true);
+    if (reduce.matches) queueNext(2500);
+  }
+  async function startReplay(evId) {
+    stopReplay(true);
+    $('fsit').innerHTML = '<b>Loading the game…</b>';
+    let sum = S.summaries[evId];
+    try { if (!sum) sum = await getJSON(API + 'summary?event=' + evId); } catch (e) { $('fsit').innerHTML = '<b>Could not load that game.</b>' + esc(e.message); return; }
+    const plays = [], seen = new Set();
+    for (const d of [...(sum.drives?.previous || []), ...(sum.drives?.current ? [sum.drives.current] : [])])
+      for (const pl of d.plays || []) { if (seen.has(pl.id)) continue; seen.add(pl.id); if (TYPES.test(pl.type?.text || '') && pl.start?.yardLine != null && pl.start?.team?.id && !/\bno play\b|\bkneels\b/i.test(playText(pl))) plays.push(pl); }
+    if (!plays.length) { $('fsit').innerHTML = '<b>No passes or runs in that game yet.</b>'; return; }
+    F.rp = {ev:evId, sum, plays, i:-1, timer:0};
+    if (!rosterIdx) { try { await loadIndex(); } catch {} }
+    toField();
+    nextReplay();
+  }
+  function stopReplay(quiet) {
+    if (!F.rp) return;
+    clearTimeout(F.rp.timer); F.rp = null;
+    if (!quiet) { F.key = null; update(); }
+  }
+  function replayable() {
+    const ev = S.events.find(e => e.id === S.game) || S.events.filter(e => e.status.type.state !== 'pre').sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
+    return ev && ev.status.type.state !== 'pre' ? ev : null;
+  }
+  function buttons() {
+    $('fnext').hidden = !F.rp;
+    $('freplay').hidden = !F.scene || !!F.rp;
+    $('fgame').hidden = !!F.rp || !replayable();
+    $('flive').hidden = !F.pin && !F.rp;
+    $('flive').textContent = F.rp ? 'Stop' : 'Back to live';
   }
   const spot = (sc, yl) => yl === 50 ? '50' : yl < 50 ? sc.home.team.abbreviation + ' ' + yl : sc.away.team.abbreviation + ' ' + (100 - yl);
   function show(tg, animate) {
-    try { F.scene = build(tg.ev, tg.pl); } catch (e) { F.scene = null; empty('This play could not be drawn.'); return; }
+    try { F.scene = build(tg.ev, tg.pl, tg.sum); } catch (e) { F.scene = null; empty('This play could not be drawn.'); return; }
     const sc = F.scene, pl = tg.pl, st = pl.start;
     drawField(sc);
     const off = st.team.id === sc.home.team.id ? sc.home.team : sc.away.team;
     const dn = st.down > 0 ? `${['', '1st', '2nd', '3rd', '4th'][st.down]} & ${st.distance >= (sc.dir > 0 ? 100 - st.yardLine : st.yardLine) ? 'Goal' : st.distance} at ` : '';
     const hl = headline(pl);
-    $('fsit').innerHTML = `<b class="${sc.td ? 'td' : ''}">${esc(off.abbreviation)} ${esc(hl.w)}</b>${esc(dn + spot(sc, +st.yardLine))} · Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}`;
+    const prog = F.rp ? ` · play ${F.rp.i + 1} of ${F.rp.plays.length}` : '';
+    $('fsit').innerHTML = `<b class="${sc.td ? 'td' : ''}">${esc(off.abbreviation)} ${esc(hl.w)}</b>${esc(dn + spot(sc, +st.yardLine))} · Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}${esc(prog)}`;
     svg.setAttribute('aria-label', 'Field view: ' + (pl.text || ''));
-    $('flive').hidden = !F.pin; $('freplay').hidden = false;
+    buttons();
     play(animate);
   }
   // With nothing to draw yet, keep an empty field on screen and say what's next.
   function empty(msg) {
     cancelAnimationFrame(F.raf);
-    svg.textContent = ''; svg.setAttribute('viewBox', '0 0 120 53.3');
-    for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, svg);
-    for (const x of [0, 110]) el('rect', {x, y:0, width:10, height:53.3, fill:'#245f2c'}, svg);
-    const g = el('g', {stroke:'#fff', 'stroke-opacity':.5, 'stroke-width':.18}, svg);
+    svg.textContent = ''; svg.setAttribute('viewBox', '0 35 53.3 50');
+    const root = el('g', {transform:turn(1).t}, svg), up = (x, y) => `rotate(90 ${x} ${y})`;
+    for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, root);
+    const g = el('g', {stroke:'#fff', 'stroke-opacity':.5, 'stroke-width':.18}, root);
     for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3}, g);
-    for (let yd = 10; yd < 100; yd += 10) el('text', {x:10 + yd, y:8, fill:'#fff', 'fill-opacity':.5, 'font-size':2.6, 'font-weight':700, 'text-anchor':'middle', 'dominant-baseline':'central'}, svg, yd > 50 ? 100 - yd : yd);
-    const w = Math.min(100, msg.length * 1.35 + 6);
-    el('rect', {x:60 - w / 2, y:CY - 2.6, width:w, height:5.2, rx:1.2, fill:'rgba(10,12,16,.82)'}, svg);
-    el('text', {x:60, y:CY, 'font-size':2.3, 'font-weight':700, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central'}, svg, msg);
+    for (let yd = 10; yd < 100; yd += 10) for (const y of [5, 48.3]) el('text', {x:10 + yd, y, fill:'#fff', 'fill-opacity':.5, 'font-size':2.6, 'font-weight':700, 'text-anchor':'middle', 'dominant-baseline':'central', transform:up(10 + yd, y)}, root, yd > 50 ? 100 - yd : yd);
+    const fs = Math.min(2.1, 46 / (msg.length * 0.56)), w = msg.length * fs * 0.56 + 4;
+    const pg = el('g', {transform:`translate(60 ${CY}) rotate(90)`}, root);
+    el('rect', {x:-w / 2, y:-2.4, width:w, height:4.8, rx:1.2, fill:'rgba(10,12,16,.82)'}, pg);
+    el('text', {x:0, y:0, 'font-size':fs, 'font-weight':700, fill:'#fff', 'text-anchor':'middle', 'dominant-baseline':'central'}, pg, msg);
     svg.setAttribute('aria-label', 'Field view: ' + msg);
-    $('flive').hidden = true; $('freplay').hidden = true;
+    buttons();
   }
   function emptyMsg() {
     if (!S.loaded) return ['Loading plays…', 'Field view'];
@@ -739,6 +790,7 @@ const Field = (() => {
     return ['No passes or runs by your players this week', 'Field view'];
   }
   function update() {
+    if (F.rp) return;
     const tg = target();
     if (!tg) {
       const [msg, head] = emptyMsg(), k = 'empty:' + msg;
@@ -747,17 +799,20 @@ const Field = (() => {
     }
     if (!rosterIdx && !F.indexAsked) { F.indexAsked = true; loadIndex().then(() => { if (F.scene) show({ev:F.scene.evId, pl:F.scene.pl}, false); }).catch(() => {}); }
     const k = keyOf(tg.ev, tg.pl);
-    $('flive').hidden = !F.pin;
+    buttons();
     if (k === F.key) return;
     F.key = k;
     show(tg, true);
   }
   $('freplay').addEventListener('click', () => { if (F.scene) play(true); });
-  $('flive').addEventListener('click', () => { F.pin = null; F.key = null; update(); for (const b of $('feed').querySelectorAll('[data-watch]')) b.setAttribute('aria-pressed', 'false'); });
+  $('fgame').addEventListener('click', () => { const ev = replayable(); if (ev) startReplay(ev.id); });
+  $('fnext').addEventListener('click', () => { cancelAnimationFrame(F.raf); nextReplay(); });
+  $('flive').addEventListener('click', () => { if (F.rp) { stopReplay(); return; } F.pin = null; F.key = null; update(); for (const b of $('feed').querySelectorAll('[data-watch]')) b.setAttribute('aria-pressed', 'false'); });
   return {
     ok, update,
     pinned: () => F.pin,
-    pin(k) { F.pin = k; F.key = null; update(); $('field').scrollIntoView({behavior:reduce.matches ? 'auto' : 'smooth', block:'center'}); },
+    replay: startReplay,
+    pin(k) { stopReplay(true); F.pin = k; F.key = null; update(); toField(); },
   };
 })();
 // ---------- import a roster (from the Lineup Planner link, or pasted) ----------
@@ -795,6 +850,8 @@ $('impgo').addEventListener('click', () => {
   importPlayers(list).then(() => { $('implist').value = ''; $('imp').open = false; }).catch(e => { $('impmsg').textContent = 'Import failed: ' + e.message; $('impmsg').hidden = false; });
 });
 function importFromHash() {
+  const rp = location.hash.match(/^#replay=(\d+)/);
+  if (rp) { Field.replay(rp[1]); return; }
   const m = location.hash.match(/^#import=([^&]*)(?:&fmt=([\d.]+))?/);
   if (!m) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch {}

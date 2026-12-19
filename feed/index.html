@@ -51,9 +51,14 @@ main{padding:12px 12px 40px}
 .hd time{margin-left:auto;color:var(--mute);font-size:13px}
 .txt{margin:4px 0 8px;color:var(--mute);font-size:14px}
 .txt mark{background:none;color:var(--ink);font-weight:600}
-.ft{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
-.ft .pts{margin-left:auto;font-weight:700;font-size:14px;border-radius:999px;padding:2px 10px;background:var(--bg);color:var(--ink)}
-.ft .pts.up{background:var(--red);color:#fff}
+.ft{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.pp{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.pp span{font-weight:600;font-size:13px;border-radius:999px;padding:2px 9px;background:var(--bg);color:var(--ink);white-space:nowrap}
+.pp span b{font-weight:800}
+.pp span.mine{background:var(--red);color:#fff}
+.fpts{margin-top:4px}
+.fpts.pp{margin-left:0}
+.fsit .pp b{display:inline;font:inherit;font-weight:800;color:inherit}
 .empty{padding:48px 20px;text-align:center;color:var(--mute)}
 .empty button{margin-top:14px;border:0;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 18px;font-weight:600}
 #more{margin:14px auto 0;display:block;min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
@@ -261,6 +266,21 @@ function nameRe(p) {
   const f = (p.first || p.name)[0] || '';
   return `(?<![A-Za-z])${reEsc(f)}[A-Za-z']*\\.\\s?${reEsc(last)}(?![A-Za-z])`;
 }
+// Fantasy points for everyone named on the offense side of a play, followed or not.
+const NAME_TOK = /(?<![A-Za-z])[A-Z][A-Za-z']*\.\s?[A-Z][A-Za-z'\-]+(?:\s(?:Jr|Sr|II|III|IV)\.?)?/g;
+function playPoints(pl, ppr) {
+  const t = (pl.text || '').replace(/\([^)]*\)/g, ' ').replace(/PENALTY on [^.]*\./gi, ' ');
+  const out = [], seen = new Set(), off = pl.start?.team?.id;
+  for (const tok of t.match(NAME_TOK) || []) {
+    if (seen.has(tok)) continue; seen.add(tok);
+    const fake = {name:tok, first:tok[0], last:tok.replace(/^[^.]*\.\s?/, '')};
+    const v = fantasy(pl, fake, ppr); if (!v) continue;
+    const mine = S.players.find(p => p.teamId === off && new RegExp('^' + nameRe(p) + '$', 'i').test(tok));
+    out.push({name:mine ? mine.name : fake.last, v, mine:!!mine});
+  }
+  return out;
+}
+const ptsChips = list => list.map(x => `<span class="${x.mine ? 'mine' : ''}">${esc(x.name)} <b>${x.v > 0 ? '+' : ''}${esc(x.v.toFixed(1))}</b></span>`).join('');
 function fantasy(play, p, ppr) {
   const type = play.type?.text || '';
   let t = play.text || '';
@@ -439,7 +459,7 @@ function render() {
     const hl = headline(pl);
     const fk = i.ev + ':' + pl.id;
     const watch = Field.ok(pl) ? `<button class="watch" data-watch="${esc(fk)}" aria-pressed="${Field.pinned() === fk}">▶ Field</button>` : '';
-    const pts = star && star.v ? `<span class="pts${star.v >= 6 ? ' up' : ''}">${star.v > 0 ? '+' : ''}${esc(star.v.toFixed(1))}</span>` : '';
+    const pp = playPoints(pl, +S.fmt), pts = pp.length ? `<span class="pp" aria-label="Fantasy points">${ptsChips(pp)}</span>` : '';
     return `<li class="play${fresh ? ' new' : ''}">${pic}<div class="hd"><b>${esc(who)}</b><span class="what${hl.td ? ' td' : ''}">${esc(hl.w)}</span><time>${esc(ago(i.t))}</time></div><p class="txt">${txt}</p><div class="ft"><span>${esc(i.away.team.abbreviation)} ${esc(pl.awayScore ?? '')} – ${esc(i.home.team.abbreviation)} ${esc(pl.homeScore ?? '')}</span><span>Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}</span>${pts}${watch}</div></li>`;
   }).join('');
   for (const i of items) S.seen.add(i.pl.id);
@@ -781,7 +801,7 @@ const Field = (() => {
     const dn = st.down > 0 ? `${['', '1st', '2nd', '3rd', '4th'][st.down]} & ${st.distance >= (sc.dir > 0 ? 100 - st.yardLine : st.yardLine) ? 'Goal' : st.distance} at ` : '';
     const hl = headline(pl);
     const prog = F.rp ? ` · play ${F.rp.i + 1} of ${F.rp.plays.length}` : '';
-    $('fsit').innerHTML = `<b class="${sc.td ? 'td' : ''}">${esc(off.abbreviation)} ${esc(hl.w)}</b>${esc(dn + spot(sc, +st.yardLine))} · Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}${esc(prog)}`;
+    $('fsit').innerHTML = `<b class="${sc.td ? 'td' : ''}">${esc(off.abbreviation)} ${esc(hl.w)}</b>${esc(dn + spot(sc, +st.yardLine))} · Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}${esc(prog)}` + ((pp => pp.length ? `<span class="pp fpts">${ptsChips(pp)}</span>` : '')(playPoints(pl, +S.fmt)));
     svg.setAttribute('aria-label', 'Field view: ' + (pl.text || ''));
     buttons();
     play(animate);

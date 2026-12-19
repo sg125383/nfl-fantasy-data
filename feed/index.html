@@ -746,6 +746,20 @@ const Field = (() => {
       for (const p of Dd) { const e = p.kf[p.kf.length - 1], dd = Math.hypot(e[1] - endXY[0], e[2] - endXY[1]); if (dd < bd) { bd = dd; best = p; } }
       if (best) { best.kf[best.kf.length - 1] = [1, clampX(endXY[0] + dir * 1.1), clampY(endXY[1] + 0.4)]; if (tk && fav) tag(best, tk, defC.team.id); }   // tacklers appear in your favorite team's games
     }
+    // Favorite-team games draw all 22: give the unnamed circles real jersey numbers from each roster, by position.
+    if (fav && rosterIdx) {
+      const G = {OL:['OT','G','C','OL','T'], QB:['QB'], RB:['RB','FB'], TE:['TE'], WR:['WR'], DL:['DE','DT','NT','DL'], LB:['LB','OLB','ILB','MLB'], CB:['CB'], S:['S','FS','SS']};
+      const fill = (team, list, slots) => {
+        const used = new Set(list.filter(p => p.num).map(p => p.num)), pool = rosterIdx.filter(r => r.teamId === team && r.num);
+        list.forEach((p, k) => {
+          if (p.num) return;
+          const want = G[slots[k]] || [], r = pool.find(r => want.includes(r.pos) && !used.has(r.num)) || pool.find(r => !used.has(r.num));
+          if (r) { p.num = r.num; used.add(r.num); }
+        });
+      };
+      fill(offId, O, ['OL','OL','OL','OL','OL','QB','RB','TE','WR','WR','WR']);
+      fill(defC.team.id, Dd, ['DL','DL','DL','DL','LB','LB','LB','CB','CB','S','S']);
+    }
     const fdD = pl.start.down > 0 ? Math.min(pl.start.distance || 0, (dir > 0 ? 100 - yl : yl)) : 0;
     return {pl, evId, dir, realDir, fav, losX, fdX: fdD ? losX + dir * fdD : null, O, Dd, ball, trails, endXY, result, td,
       ...teamColors(offC.team, defC.team),

@@ -99,6 +99,8 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
 .fbtn.live{background:var(--red);color:#fff}
 #fsvg{display:block;width:100%;height:auto;border-radius:10px;touch-action:manipulation}
 #fsvg text{font-family:"Inter Tight",Inter,sans-serif;pointer-events:none}
+.fseek{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mute);margin:0 2px 8px;font-variant-numeric:tabular-nums}
+.fseek input{flex:1;accent-color:var(--red);min-height:28px}
 .fcap{font-size:12px;color:var(--mute);margin:8px 2px 0}
 #team{background:var(--card);border-radius:18px;padding:14px 14px 10px;margin-bottom:12px}
 .thead{display:flex;align-items:baseline;gap:10px}
@@ -153,6 +155,7 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
   <div id="side">
   <section id="field" aria-label="Field view">
     <div class="fhead"><div class="fsit" id="fsit"></div><button class="fbtn" id="fgame" type="button" hidden>▶ Whole game</button><button class="fbtn" id="freplay" type="button">Replay</button><button class="fbtn" id="fnext" type="button" hidden>Next</button><button class="fbtn live" id="flive" type="button" hidden>Back to live</button></div>
+ <div class="fseek" id="fseekbox" hidden><span id="fseek0"></span><input type="range" id="fseek" min="0" max="1000" value="0" aria-label="Replay time"><span id="fseek1"></span></div>
     <svg id="fsvg" viewBox="0 0 120 53.3" role="img" aria-label="Field view of the play"></svg>
     <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. Only the passer and receiver, or the runner, are shown.</p>
   </section>
@@ -856,6 +859,9 @@ const Field = (() => {
     stopReplay(true); stopLive(true); cancelAnimationFrame(F.raf);
     F.multi = {items, idx:0, speed:10, simStart:items[0].t - 3000, realStart:performance.now(), scenes:[], mine:0, tot:{}, n:0, label, last:null, hdrAt:0};
     F.scene = null; bgShared(); buttons(); toField(); renderTeam({}, label);
+    const tf = t => new Date(t).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+    F.multi.t0 = items[0].t - 3000; F.multi.t1 = items[items.length - 1].t + 5000;
+    $('fseek0').textContent = tf(F.multi.t0); $('fseek1').textContent = tf(F.multi.t1); $('fseek').value = 0;
     F.raf = requestAnimationFrame(tick);
   }
   function liveHeader(simT) {
@@ -887,10 +893,20 @@ const Field = (() => {
       return true;
     });
     if (fresh) renderTeam(M.tot, M.label);
-    if (fresh || now - M.hdrAt > 500) { M.hdrAt = now; liveHeader(simT); }
-    if (M.idx >= M.items.length && !M.scenes.length) { liveHeader(simT); F.multi = null; buttons(); $('fsit').insertAdjacentHTML('beforeend', '<br>Replay finished.'); return; }
+    if (fresh || now - M.hdrAt > 500) { M.hdrAt = now; liveHeader(simT); if (!M.dragging) $('fseek').value = Math.round((simT - M.t0) / (M.t1 - M.t0) * 1000); }
+    // At the end, keep the clock parked on the last play so the slider still works.
+    if (M.idx >= M.items.length && !M.scenes.length && simT > M.t1) { M.simStart = M.t1; M.realStart = now; }
     F.raf = requestAnimationFrame(tick);
   }
+  // Slide along the day: jump the replay clock, then recount everything up to that moment.
+  function seek(frac) {
+    const M = F.multi; if (!M) return;
+    for (const sc of M.scenes) sc.layer.remove();
+    Object.assign(M, {scenes:[], idx:0, n:0, mine:0, tot:{}, last:null, simStart:M.t0 + frac * (M.t1 - M.t0), realStart:performance.now()});
+    renderTeam({}, M.label);
+  }
+  $('fseek').addEventListener('input', e => { if (F.multi) { F.multi.dragging = true; seek(e.target.value / 1000); } });
+  $('fseek').addEventListener('change', () => { if (F.multi) F.multi.dragging = false; });
   function setSpeed() {
     const M = F.multi; if (!M) return;
     const now = performance.now(), simT = M.simStart + (now - M.realStart) * M.speed;
@@ -911,6 +927,7 @@ const Field = (() => {
     return ev && ev.status.type.state !== 'pre' ? ev : null;
   }
   function buttons() {
+    $('fseekbox').hidden = !F.multi;
     $('fnext').hidden = !F.rp && !F.multi;
     $('fnext').textContent = F.multi ? F.multi.speed + '× speed' : 'Next';
     $('freplay').hidden = !F.scene || !!F.rp || !!F.multi;

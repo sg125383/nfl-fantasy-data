@@ -32,6 +32,7 @@ h1 span{color:var(--red)}
 .game .row{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:14px}
 .game .st{color:var(--mute);font-size:12px}
 .game .st.in{color:var(--red);font-weight:600}
+#games .ball{font-style:normal;font-size:.8em;margin-left:4px}
 #views{display:flex;gap:4px;margin:2px 0 8px;background:var(--card);border-radius:12px;padding:3px;width:max-content}
 #views button{border:0;background:none;border-radius:9px;padding:6px 14px;min-height:34px;font-size:14px;font-weight:700;color:var(--mute)}
 #views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -576,7 +577,9 @@ function render() {
     const c = ev.competitions[0], h = c.competitors.find(x => x.homeAway === 'home'), a = c.competitors.find(x => x.homeAway === 'away');
     const st = ev.status.type.state;
     const when = st === 'pre' ? new Date(ev.date).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) : ev.status.type.shortDetail;
-    return `<button class="game" data-g="${esc(ev.id)}" aria-pressed="${S.game === ev.id}"><div class="row"><span>${esc(a.team.abbreviation)}</span><span>${st === 'pre' ? '' : esc(a.score)}</span></div><div class="row"><span>${esc(h.team.abbreviation)}</span><span>${st === 'pre' ? '' : esc(h.score)}</span></div><div class="st ${st === 'in' ? 'in' : ''}">${esc(when)}</div></button>`;
+    // Ball icon next to whoever has it in a live game.
+    const pos = st === 'in' ? c.situation?.possession : null, ball = t => pos && t.id === pos ? '<i class="ball" aria-label="has the ball">🏈</i>' : '';
+    return `<button class="game" data-g="${esc(ev.id)}" aria-pressed="${S.game === ev.id}"><div class="row"><span>${esc(a.team.abbreviation)}${ball(a.team)}</span><span>${st === 'pre' ? '' : esc(a.score)}</span></div><div class="row"><span>${esc(h.team.abbreviation)}${ball(h.team)}</span><span>${st === 'pre' ? '' : esc(h.score)}</span></div><div class="st ${st === 'in' ? 'in' : ''}">${esc(when)}</div></button>`;
   }).join('');
   $('games').hidden = !S.events.length;
 

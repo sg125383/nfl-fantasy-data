@@ -97,7 +97,7 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
 .fsit b.td{color:var(--red)}
 .fbtn{flex:none;border:0;background:var(--bg);border-radius:999px;min-height:36px;padding:6px 12px;font-size:14px;font-weight:600}
 .fbtn.live{background:var(--red);color:#fff}
-#fsvg{display:block;width:100%;height:auto;max-height:68vh;border-radius:10px;background:#2b7535;touch-action:manipulation}
+#fsvg{display:block;width:100%;height:auto;border-radius:10px;touch-action:manipulation}
 #fsvg text{font-family:"Inter Tight",Inter,sans-serif;pointer-events:none}
 .fcap{font-size:12px;color:var(--mute);margin:8px 2px 0}
 #team{background:var(--card);border-radius:18px;padding:14px 14px 10px;margin-bottom:12px}
@@ -125,7 +125,6 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
   #side{grid-column:1;grid-row:1 / span 4;position:sticky;top:calc(var(--hh,170px) + 12px);max-height:calc(100vh - var(--hh,170px) - 24px);overflow:auto;scrollbar-width:thin}
   #field{padding:16px 18px 12px}
   #err,#feed,#more{grid-column:2}
-  #fsvg{max-height:calc(100vh - var(--hh,170px) - 190px)}
   .fsit{font-size:14px}
   .fsit b{font-size:18px}
 }
@@ -710,7 +709,7 @@ const Field = (() => {
     const up = (x, y) => `rotate(${sc.a} ${x} ${y})`;
     for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, root);
     const ez = (x, c, abbr, rot) => { el('rect', {x, y:0, width:10, height:53.3, fill:safeColor(c)}, root); el('text', {x:x + 5, y:CY, fill:'#fff', 'font-size':4.2, 'font-weight':800, 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.6, transform:VERTICAL ? up(x + 5, CY) : `rotate(${rot} ${x + 5} ${CY})`, opacity:.9}, root, abbr); };
-    ez(0, sc.homeColor, sc.home.team.abbreviation, -90); ez(110, sc.awayColor, sc.away.team.abbreviation, 90);
+    for (const x of [0, 110]) el('rect', {x, y:0, width:10, height:53.3, fill:'#1f5a27'}, root);   // plain green end zones
     const g = el('g', {stroke:'#fff', 'stroke-opacity':.6, 'stroke-width':.18}, root);
     for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3, 'stroke-width':yd % 100 === 0 ? .35 : .18}, g);
     for (let yd = 1; yd < 100; yd++) if (yd % 5) for (const y of [0.4, 23.2, 29.4, 52.2]) el('line', {x1:10 + yd, y1:y, x2:10 + yd, y2:y + .7}, g);
@@ -845,7 +844,6 @@ const Field = (() => {
     for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3, 'stroke-width':yd % 100 === 0 ? .35 : .18}, g);
     for (let yd = 1; yd < 100; yd++) if (yd % 5) for (const y of [0.4, 23.2, 29.4, 52.2]) el('line', {x1:10 + yd, y1:y, x2:10 + yd, y2:y + .7}, g);
     for (let yd = 10; yd < 100; yd += 10) for (const y of [5, 48.3]) el('text', {x:10 + yd, y, fill:'#fff', 'fill-opacity':.55, 'font-size':2.6, 'font-weight':700, 'text-anchor':'middle', 'dominant-baseline':'central'}, root, yd > 50 ? 100 - yd : yd);
-    for (const [x, r, t] of [[5, -90, 'HOME'], [115, 90, 'AWAY']]) el('text', {x, y:CY, fill:'#fff', 'fill-opacity':.45, 'font-size':3.2, 'font-weight':800, 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.6, transform:`rotate(${r} ${x} ${CY})`}, root, t);
   }
   function startLive(items, label) {
     stopReplay(true); stopLive(true); cancelAnimationFrame(F.raf);

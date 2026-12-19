@@ -292,24 +292,61 @@ const SUFFIX = /\s+(jr\.?|sr\.?|ii|iii|iv|v)$/i;
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function nameRe(p) {
   const last = (p.last || p.name.split(' ').slice(1).join(' ')).replace(SUFFIX, '').trim();
-  const f = (p.first || p.name)[0] || '';
-  return `(?<![A-Za-z])${reEsc(f)}[A-Za-z']*\\.\\s?${reEsc(last)}(?![A-Za-z])`;
+  // ESPN writes "B.Robinson", or "Bi.Robinson" / "Br.Robinson" when two share a team:
+  // the letters before the dot must start the player's first name.
+  const fl = ((p.first || p.name).match(/[A-Za-z']+/) || [''])[0];
+  let pre = '';
+  for (let i = fl.length - 1; i >= 1; i--) pre = `(?:${reEsc(fl[i])}${pre})?`;
+  return `(?<![A-Za-z])${reEsc(fl[0] || '')}${pre}\\.\\s?${reEsc(last)}(?![A-Za-z])`;
 }
+// Full name as ESPN writes it in scoring summaries ("Kevin Coleman Jr. 3 Yd pass from Malik Willis").
+function fullRe(p) {
+  const nm = (p.name || '').replace(SUFFIX, '').trim();
+  return `(?<![A-Za-z])${reEsc(nm).replace(/\s+/g, '\\s+')}(?:\\s+(?:Jr|Sr|II|III|IV|V)\\.?)?(?![A-Za-z])`;
+}
+const SUMMARY = /\d+ Yds? (?:pass from|run|rush|field goal|to )|Pass Complete for \d+ Yds/i;
+const FULL = "[A-Z][A-Za-z.'\\-]*(?:\\s+[A-Z][A-Za-z.'\\-]*){1,3}";
 // Fantasy points for everyone named on the offense side of a play, followed or not.
 const NAME_TOK = /(?<![A-Za-z])[A-Z][A-Za-z']*\.\s?[A-Z][A-Za-z'\-]+(?:\s(?:Jr|Sr|II|III|IV)\.?)?/g;
+function playTokens(pl) {
+  const raw = pl.text || '';
+  if (SUMMARY.test(raw)) {
+    const t = raw.replace(/\([^)]*\)/g, ' ');
+    const re = new RegExp(`(${FULL})(?=\\s+(?:\\d+ Yd|Pass Complete)|\\s*$)|(?:pass from|Yds to)\\s+(${FULL}?)(?=\\s|$)`, 'g');
+    const names = [];
+    for (const m of t.matchAll(re)) { const nm = (m[1] || m[2] || '').trim(); if (nm) names.push(nm); }
+    const k = raw.match(new RegExp(`\\((${FULL})\\s+Kick\\)`)); if (k) names.push(k[1]);
+    return names.map(nm => ({tok:nm, fake:{name:nm, first:nm.split(/\s+/)[0], last:nm.split(/\s+/).slice(1).join(' ')}}));
+  }
+  const t = raw.replace(/\([^)]*\)/g, ' ').replace(/PENALTY on [^.]*\./gi, ' ');
+  return (t.match(NAME_TOK) || []).map(tok => ({tok, fake:{name:tok, first:tok.replace(/\..*$/, ''), last:tok.replace(/^[^.]*\.\s?/, '')}}));
+}
+const tokIs = (p, tok) => new RegExp('^(?:' + nameRe(p) + '|' + fullRe(p) + ')$', 'i').test(tok);
 function playPoints(pl, ppr) {
-  const t = (pl.text || '').replace(/\([^)]*\)/g, ' ').replace(/PENALTY on [^.]*\./gi, ' ');
   const out = [], seen = new Set(), off = pl.start?.team?.id;
-  for (const tok of t.match(NAME_TOK) || []) {
+  for (const {tok, fake} of playTokens(pl)) {
     if (seen.has(tok)) continue; seen.add(tok);
-    const fake = {name:tok, first:tok[0], last:tok.replace(/^[^.]*\.\s?/, '')};
     const v = fantasy(pl, fake, ppr); if (!v) continue;
-    const mine = S.players.find(p => p.teamId === off && new RegExp('^' + nameRe(p) + '$', 'i').test(tok));
+    const mine = S.players.find(p => p.teamId === off && tokIs(p, tok));
     out.push({name:mine ? mine.name : fake.last, v, mine:!!mine, id:mine?.id});
   }
   return out;
 }
 const ptsChips = list => list.map(x => `<span class="${x.mine ? 'mine' : ''}">${esc(x.name)} <b>${x.v > 0 ? '+' : ''}${esc(x.v.toFixed(1))}</b></span>`).join('');
+// Some plays come as scoring-summary text with full names instead of play-by-play.
+function summaryPoints(play, t, p, ppr) {
+  const F = fullRe(p), body = t.replace(/\([^)]*\)/g, ' ');
+  const xp = new RegExp('\\(' + F + '\\s+Kick\\)', 'i').test(t) ? 1 : 0;
+  let m, pts = 0;
+  if ((m = body.match(new RegExp(F + '\\s+(\\d+) Yds? pass from', 'i')))) pts = ppr + m[1] * 0.1 + 6;
+  else if ((m = body.match(new RegExp('(\\d+) Yds? pass from\\s+' + F, 'i')))) pts = m[1] * 0.04 + 4;
+  else if ((m = body.match(new RegExp(F + '\\s+(\\d+) Yds? (?:run|rush)', 'i')))) pts = m[1] * 0.1 + 6;
+  else if (new RegExp(F + '\\s+\\d+ Yds? field goal', 'i').test(body) && !/no good|missed|blocked/i.test(body)) pts = 3;
+  else if ((m = body.match(new RegExp(F + '\\s+Pass Complete for (-?\\d+) Yds', 'i')))) pts = m[1] * 0.04;
+  else if ((m = body.match(new RegExp('Pass Complete for (-?\\d+) Yds to\\s+' + F, 'i')))) pts = ppr + m[1] * 0.1;
+  if (/Pass Complete/i.test(body) && new RegExp(F + '\\s+Fumble\\b', 'i').test(body) && /opponent/i.test(play.type?.text || '')) pts -= 2;
+  return Math.round((pts + xp) * 10) / 10;
+}
 function fantasy(play, p, ppr) {
   const type = play.type?.text || '';
   let t = play.text || '';
@@ -319,6 +356,7 @@ function fantasy(play, p, ppr) {
   if (/\bno play\b/i.test(t) || /two-point|conversion/i.test(type)) return 0;
   // A two-point try after a touchdown is its own scoring play; ignore its text here.
   t = t.replace(/\(?\s*TWO-POINT CONVERSION ATTEMPT[\s\S]*$/i, '');
+  if (SUMMARY.test(t)) return summaryPoints(play, t, p, ppr);
   const N = nameRe(p);
   // A touchdown counts for the offense only if the defense did not take the ball first.
   const td = /touchdown/i.test(t) && !/(intercepted|recovered) by[^]*touchdown/i.test(t);
@@ -333,14 +371,24 @@ function fantasy(play, p, ppr) {
   if ((m = t.match(new RegExp(lead + N + '\\s+pass\\b(.*)', 'i')))) {
     const rest = m[1];
     if (/intercepted/i.test(rest)) pts -= 2;
-    else if (!/incomplete/i.test(rest)) { pts += yds(rest) * 0.04; if (td) pts += 4; }
+    else if (!/incomplete/i.test(rest)) {
+      // The passer is credited with the whole gain, laterals included.
+      const legs = /\blateral to\b/i.test(rest) ? [...rest.matchAll(/for (-?\d+) yards?/gi)].reduce((a, l) => a + +l[1], 0) : yds(rest);
+      pts += legs * 0.04; if (td) pts += 4;
+    }
     if (/fumbles/i.test(t.slice(0, t.search(/ to |incomplete|intercepted/i) + 1 || t.length))) touched = true;
   } else if ((m = o.match(new RegExp('pass\\s+(?!incomplete)[^.]*?\\bto\\s+' + N + '(.*)', 'i')))) {
-    pts += ppr + yds(m[1]) * 0.1; if (td) pts += 6; touched = true;
+    // After a lateral the receiver keeps only his own yards and the touchdown goes with the ball.
+    const lat = m[1].search(/\blateral to\b/i), mine = lat >= 0 ? m[1].slice(0, lat) : m[1];
+    pts += ppr + yds(mine) * 0.1; if (td && lat < 0) pts += 6; touched = true;
+  } else if ((m = o.match(new RegExp('lateral to\\s+' + N + '(.*)', 'i')))) {
+    const lat = m[1].search(/\blateral to\b/i), mine = lat >= 0 ? m[1].slice(0, lat) : m[1];
+    pts += yds(mine) * 0.1; if (td && lat < 0) pts += 6; touched = true;
   } else if ((m = o.match(new RegExp(lead + N + '(?!\\s+(?:pass|punts|kicks|sacked|\\d+ yard field goal|extra point))(.*)', 'i'))) && /rush|fumble|touchdown/i.test(type)) {
     // A runner who fumbles, picks it up and keeps going gets both legs.
     const legs = [...o.matchAll(new RegExp(N + '\\s+(?:scrambles\\s+)?(?:to|up|left|right)\\b[^.]*?for (-?\\d+) yards?', 'gi'))];
-    pts += (legs.length > 1 && /and recovers/i.test(o) ? legs.reduce((a, l) => a + +l[1], 0) : yds(m[1])) * 0.1; if (td) pts += 6; touched = true;
+    const lat = m[1].search(/\blateral to\b/i), mine = lat >= 0 ? m[1].slice(0, lat) : m[1];
+    pts += (legs.length > 1 && /and recovers/i.test(o) ? legs.reduce((a, l) => a + +l[1], 0) : yds(mine)) * 0.1; if (td && lat < 0) pts += 6; touched = true;
   }
   if (new RegExp(N + '\\s+\\d+ yard field goal is good', 'i').test(t)) pts += 3;
   if (new RegExp(N + '\\s+extra point is good', 'i').test(t)) pts += 1;
@@ -415,7 +463,7 @@ function buildItems() {
     const teamById = Object.fromEntries(comp.competitors.map(c => [c.team.id, c.team]));
     const gameTeamIds = comp.competitors.map(c => c.team.id);
     const teamFollowed = gameTeamIds.some(id => favTeam.has(id));
-    const ppl = S.players.filter(p => gameTeamIds.includes(p.teamId)).map(p => ({p, re:new RegExp(nameRe(p), 'i')}));
+    const ppl = S.players.filter(p => gameTeamIds.includes(p.teamId)).map(p => ({p, re:new RegExp('(?:' + nameRe(p) + '|' + fullRe(p) + ')', 'i')}));
     const drives = [...(s.drives?.previous || []), ...(s.drives?.current ? [s.drives.current] : [])];
     const seen = new Set();
     for (const d of drives) for (const pl of d.plays || []) {
@@ -496,7 +544,7 @@ function render() {
     const who = star ? star.p.name : (i.off?.displayName || i.off?.abbreviation || '');
     const pic = star ? `<img class="av" alt="" src="${esc(safeUrl(star.p.face))}">` : `<img class="av team" alt="" src="${esc(safeUrl(i.off?.logo || i.off?.logos?.[0]?.href))}">`;
     let txt = esc((pl.text || '').replace(/^\s*(\([^)]*\)\s*)+/, ''));
-    for (const h of i.hits) txt = txt.replace(new RegExp(nameRe(h.p).replace(/'/g, '(?:\'|&#39;)'), 'gi'), m => `<mark>${m}</mark>`);
+    for (const h of i.hits) txt = txt.replace(new RegExp(('(?:' + nameRe(h.p) + '|' + fullRe(h.p) + ')').replace(/'/g, '(?:\'|&#39;)'), 'gi'), m => `<mark>${m}</mark>`);
     const hl = headline(pl);
     const fk = i.ev + ':' + pl.id;
     const watch = Field.ok(pl) ? `<button class="watch" data-watch="${esc(fk)}" aria-pressed="${Field.pinned() === fk}">▶ Field</button>` : '';
@@ -528,7 +576,7 @@ const Field = (() => {
   // Offense only: passes and runs by a team you follow (or the team of a player you follow).
   const mine = pl => {
     const off = pl.start?.team?.id, t = playText(pl);
-    return S.teams.some(x => x.id === off) || S.players.some(p => p.teamId === off && new RegExp(nameRe(p), 'i').test(t));
+    return S.teams.some(x => x.id === off) || S.players.some(p => p.teamId === off && new RegExp('(?:' + nameRe(p) + '|' + fullRe(p) + ')', 'i').test(t));
   };
   // Games of a team you follow show everything: both offenses, sacks, interceptions and kicks.
   const FULL = /^(Rush|Rushing Touchdown|Pass Reception|Passing Touchdown|Sack|Pass Interception Return|Interception Return Touchdown|Punt|Kickoff|Field Goal Good|Field Goal Missed|Fumble Recovery \(Own\)|Fumble Recovery \(Opponent\))$/;
@@ -575,9 +623,9 @@ const Field = (() => {
   function rosterFind(tok, teamId) {
     if (!rosterIdx || !tok) return null;
     const k = teamId + '|' + tok; if (k in tokCache) return tokCache[k];
-    return tokCache[k] = rosterIdx.find(p => p.teamId === teamId && new RegExp('^' + nameRe(p) + '$', 'i').test(tok)) || null;
+    return tokCache[k] = rosterIdx.find(p => p.teamId === teamId && tokIs(p, tok)) || null;
   }
-  const followed = (tok, teamId) => tok && S.players.some(p => p.teamId === teamId && new RegExp('^' + nameRe(p) + '$', 'i').test(tok));
+  const followed = (tok, teamId) => tok && S.players.some(p => p.teamId === teamId && tokIs(p, tok));
 
   // ---------- build one play as moving circles ----------
   function build(evId, pl, sum) {

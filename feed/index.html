@@ -701,7 +701,7 @@ const Field = (() => {
     const root = el('g', {transform:T.t}, svg);
     // Zoom to the part of the field where the play happened, like a TV overhead shot.
     const xs = [sc.losX - sc.dir * 9, sc.losX + sc.dir * 4, sc.endXY[0] + sc.dir * 4, ...(sc.fdX != null ? [sc.fdX] : [])];
-    const lo = Math.min(...xs) - 6, hi = Math.max(...xs) + 6, W = Math.min(120, Math.max(VERTICAL ? 50 : WIDE.matches ? 80 : 64, hi - lo));
+    const lo = Math.min(...xs) - 6, hi = Math.max(...xs) + 6, W = VERTICAL ? Math.min(120, Math.max(50, hi - lo)) : 120;   // horizontal: always the whole field, so the end zones stay put
     sc.vx = Math.max(0, Math.min(120 - W, (lo + hi) / 2 - W / 2)); sc.vw = W;
     svg.setAttribute('viewBox', VERTICAL ? `0 ${(sc.dir > 0 ? 120 - sc.vx - W : sc.vx).toFixed(2)} 53.3 ${W.toFixed(2)}` : `${sc.vx.toFixed(2)} 0 ${W.toFixed(2)} 53.3`);
     const up = (x, y) => `rotate(${sc.a} ${x} ${y})`;

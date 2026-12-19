@@ -616,6 +616,7 @@ const Field = (() => {
       go(R, [tCatch, catchXY], [1, endXY]);
       tag(QB, passer, offId); tag(R, rec, offId);
       if (!QB.hl) QB.label = '';   // the passer's name shows only when he's one of yours
+      if (QB.hl && !R.hl) R.label = '';   // your QB's throw to someone else: no receiver name
       ball.push({t0:SNAP, t1:SNAP + .05, fly:[P(0,0), pos(QB, SNAP + .05)], h:0.3});
       ball.push({t0:SNAP + .05, t1:tThrow, follow:QB});
       ball.push({t0:tThrow, t1:tCatch, fly:[pos(QB, tThrow), catchXY], h:Math.min(9, 2 + Math.hypot(catchXY[0] - pos(QB, tThrow)[0], catchXY[1] - pos(QB, tThrow)[1]) * 0.18)});

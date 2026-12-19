@@ -317,10 +317,14 @@ function fantasy(play, p, ppr) {
   const rev = t.search(/REVERSED\.\s*/i);
   if (rev >= 0) t = t.slice(rev).replace(/^REVERSED\.\s*/i, '');
   if (/\bno play\b/i.test(t) || /two-point|conversion/i.test(type)) return 0;
+  // A two-point try after a touchdown is its own scoring play; ignore its text here.
+  t = t.replace(/\(?\s*TWO-POINT CONVERSION ATTEMPT[\s\S]*$/i, '');
   const N = nameRe(p);
   // A touchdown counts for the offense only if the defense did not take the ball first.
   const td = /touchdown/i.test(t) && !/(intercepted|recovered) by[^]*touchdown/i.test(t);
-  const lost = /fumbles/i.test(t) && /recovered by/i.test(t) && /opponent/i.test(type);
+  const changed = play.start?.team?.id && play.end?.team?.id && play.start.team.id !== play.end.team.id;
+  const lost = /fumbles/i.test(t) && /recovered by/i.test(t) &&
+    (/opponent|return touchdown/i.test(type) || (changed && !/punt|kickoff|interception|field goal/i.test(type) && !/intercepted/i.test(t)));
   const yds = from => { const m = from.match(/for (-?\d+) yards?|for (no gain)/i); return m ? (m[2] ? 0 : +m[1]) : 0; };
   const lead = '(?:^|\\.\\s+)\\s*(?:\\([^)]*\\)\\s*)*';
   let pts = 0, m, touched = false;
@@ -338,7 +342,7 @@ function fantasy(play, p, ppr) {
   }
   if (new RegExp(N + '\\s+\\d+ yard field goal is good', 'i').test(t)) pts += 3;
   if (new RegExp(N + '\\s+extra point is good', 'i').test(t)) pts += 1;
-  if (lost && (touched || new RegExp(N + '\\s+fumbles', 'i').test(t))) pts -= 2;
+  if (lost && (touched || new RegExp(N + '\\s+(?:fumbles|sacked)', 'i').test(t))) pts -= 2;
   return Math.round(pts * 10) / 10;
 }
 
@@ -418,10 +422,11 @@ function buildItems() {
       const hits = ppl.filter(x => x.re.test(txt));
       if (!teamFollowed && !hits.length) continue;
       if (NOISE.test(pl.type?.text || '') && !hits.length) continue;
-      if (/^Pass Incompletion$/.test(pl.type?.text || '') || /\bpass incomplete\b/i.test(txt)) continue;
-      const pts = hits.map(x => ({p:x.p, v:fantasy(pl, x.p, ppr)}));
-      for (const x of pts) totals[x.p.id] = Math.round(((totals[x.p.id] || 0) + x.v) * 10) / 10;
+      if (/^Pass Incompletion$/.test(pl.type?.text || '') || /\bpass incomplete\b/i.test(txt.replace(/\(?\s*TWO-POINT CONVERSION ATTEMPT[\s\S]*$/i, ''))) continue;
       const offId = pl.start?.team?.id || d.team?.id;
+      // Only the team with the ball scores; a same-named defender gets nothing.
+      const pts = hits.map(x => ({p:x.p, v:x.p.teamId === offId ? fantasy(pl, x.p, ppr) : 0}));
+      for (const x of pts) totals[x.p.id] = Math.round(((totals[x.p.id] || 0) + x.v) * 10) / 10;
       items.push({ev:ev.id, pl, hits, pts, home, away, off:teamById[offId] || d.team, t:Date.parse(pl.wallclock || pl.modified || 0) || 0, seq:+pl.sequenceNumber || 0});
     }
   }

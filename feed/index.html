@@ -526,7 +526,7 @@ const Field = (() => {
   const FULL = /^(Rush|Rushing Touchdown|Pass Reception|Passing Touchdown|Sack|Pass Interception Return|Interception Return Touchdown|Punt|Kickoff|Field Goal Good|Field Goal Missed|Fumble Recovery \(Own\)|Fumble Recovery \(Opponent\))$/;
   const teamsOf = pl => [pl.start?.team?.id, ...(pl.teamParticipants || []).map(x => x.id)].filter(Boolean);
   const favGame = pl => teamsOf(pl).some(id => S.teams.some(t => t.id === id));
-  const ok = pl => pl.start?.yardLine != null && !/\bno play\b|\bkneels\b/i.test(playText(pl)) && (favGame(pl) ? FULL.test(pl.type?.text || '') : TYPES.test(pl.type?.text || '') && mine(pl));
+  const ok = pl => pl.start?.yardLine != null && !/\bno play\b|\bkneels\b/i.test(playText(pl)) && (favGame(pl) ? FULL.test(pl.type?.text || '') : /^(Field Goal Good|Field Goal Missed)$/.test(pl.type?.text || '') ? mine(pl) : TYPES.test(pl.type?.text || '') && mine(pl));   // your kicker's field goals count too
   const keyOf = (ev, pl) => ev + ':' + pl.id;
 
   function playsOf(ev) {
@@ -627,7 +627,7 @@ const Field = (() => {
     } else if (/^Field Goal/.test(type)) {
       const kicker = (t.match(new RegExp('^(' + NAME + ')\\s+\\d+ yard field goal')) || [])[1], good = /Good/.test(type);
       const K = O[5]; const hold = P(-7, 0); K.kf = [[0, ...P(-10, 0)], [SNAP, ...P(-10, 0)], [0.25, ...P(-7.6, 0.4)], [1, ...P(-6.5, 0.4)]];
-      const post = [110, CY + (good ? 0 : 4)];
+      const post = [119.4, CY + (good ? 0 : 4.5)];
       tag(K, kicker, offId);
       ball.push({t0:SNAP, t1:0.25, fly:[P(0,0), hold], h:0.3});
       ball.push({t0:0.25, t1:0.85, fly:[hold, post], h:10});
@@ -791,6 +791,7 @@ const Field = (() => {
     for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, root);
     const ez = (x, c, abbr, rot) => { el('rect', {x, y:0, width:10, height:53.3, fill:safeColor(c)}, root); el('text', {x:x + 5, y:CY, fill:'#fff', 'font-size':4.2, 'font-weight':800, 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.6, transform:VERTICAL ? up(x + 5, CY) : `rotate(${rot} ${x + 5} ${CY})`, opacity:.9}, root, abbr); };
     for (const x of [0, 110]) el('rect', {x, y:0, width:10, height:53.3, fill:'#1f5a27'}, root);   // plain green end zones
+    uprights(root);
     const g = el('g', {stroke:'#fff', 'stroke-opacity':.6, 'stroke-width':.18}, root);
     for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3, 'stroke-width':yd % 100 === 0 ? .35 : .18}, g);
     for (let yd = 1; yd < 100; yd++) if (yd % 5) for (const y of [0.4, 23.2, 29.4, 52.2]) el('line', {x1:10 + yd, y1:y, x2:10 + yd, y2:y + .7}, g);
@@ -916,11 +917,20 @@ const Field = (() => {
   }
   // ---------- live-day replay: plays start at their real kickoff-to-whistle times (sped up), several games can overlap on one field ----------
   const SPEEDS = [1, 5, 10, 30, 60];
+  // Goal posts seen from above: a yellow crossbar on each end line.
+  function uprights(root) {
+    for (const x of [0.5, 119.5]) {
+      el('line', {x1:x, y1:CY - 3.08, x2:x, y2:CY + 3.08, stroke:'#ffd23f', 'stroke-width':.5, 'stroke-linecap':'round'}, root);
+      el('line', {x1:x, y1:CY, x2:x < 60 ? x + 1.4 : x - 1.4, y2:CY, stroke:'#ffd23f', 'stroke-width':.35}, root);
+      for (const y of [CY - 3.08, CY + 3.08]) el('circle', {cx:x, cy:y, r:.35, fill:'#ffd23f'}, root);
+    }
+  }
   function bgShared() {
     svg.textContent = ''; svg.setAttribute('viewBox', '0 0 120 53.3');
     const root = F.root = el('g', {}, svg);
     for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, root);
     for (const x of [0, 110]) el('rect', {x, y:0, width:10, height:53.3, fill:'#1f5a27'}, root);
+    uprights(root);
     const g = el('g', {stroke:'#fff', 'stroke-opacity':.6, 'stroke-width':.18}, root);
     for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3, 'stroke-width':yd % 100 === 0 ? .35 : .18}, g);
     for (let yd = 1; yd < 100; yd++) if (yd % 5) for (const y of [0.4, 23.2, 29.4, 52.2]) el('line', {x1:10 + yd, y1:y, x2:10 + yd, y2:y + .7}, g);
@@ -1026,6 +1036,8 @@ const Field = (() => {
     svg.textContent = ''; svg.setAttribute('viewBox', VERTICAL ? '0 35 53.3 50' : '0 0 120 53.3');
     const T = turn(1), root = el('g', {transform:T.t}, svg), up = (x, y) => `rotate(${T.a} ${x} ${y})`;
     for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, root);
+    for (const x of [0, 110]) el('rect', {x, y:0, width:10, height:53.3, fill:'#1f5a27'}, root);
+    uprights(root);
     const g = el('g', {stroke:'#fff', 'stroke-opacity':.5, 'stroke-width':.18}, root);
     for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3}, g);
     for (let yd = 10; yd < 100; yd += 10) for (const y of [5, 48.3]) el('text', {x:10 + yd, y, fill:'#fff', 'fill-opacity':.5, 'font-size':2.6, 'font-weight':700, 'text-anchor':'middle', 'dominant-baseline':'central', transform:up(10 + yd, y)}, root, yd > 50 ? 100 - yd : yd);

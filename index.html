@@ -877,6 +877,7 @@ const Field = (() => {
     const fdD = pl.start.down > 0 ? Math.min(pl.start.distance || 0, (dir > 0 ? 100 - yl : yl)) : 0;
     return {pl, evId, dir, realDir, fav, losX, fdX: fdD ? losX + dir * fdD : null, O, Dd, ball, trails, endXY, result, td,
       ...teamColors(offC.team, defC.team),
+      offTeam:offC.team, defTeam:defC.team,
       home, away, homeColor:'#' + (home.team.color || '333'), awayColor:'#' + (away.team.color || '333')};
   }
   const rgb = c => { c = c.replace('#', ''); if (c.length === 3) c = [...c].map(x => x + x).join(''); return [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16) || 0); };
@@ -926,7 +927,18 @@ const Field = (() => {
     const up = (x, y) => `rotate(${sc.a} ${x} ${y})`;
     for (let i = 0; i < 20; i++) el('rect', {x:10 + i * 5, y:0, width:5, height:53.3, fill:i % 2 ? '#2b7535' : '#2f7d3a'}, root);
     const ez = (x, c, abbr, rot) => { el('rect', {x, y:0, width:10, height:53.3, fill:safeColor(c)}, root); el('text', {x:x + 5, y:CY, fill:'#fff', 'font-size':4.2, 'font-weight':800, 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.6, transform:VERTICAL ? up(x + 5, CY) : `rotate(${rot} ${x + 5} ${CY})`, opacity:.9}, root, abbr); };
-    for (const x of [0, 110]) el('rect', {x, y:0, width:10, height:53.3, fill:'#1f5a27'}, root);   // plain green end zones
+    if (primeView() && sc.offTeam) {
+      // Primetime tab only: team end zones. The offense always drives left to right, so the left end zone
+      // is the one it defends (its own) and the right one belongs to the defense; they swap on a change of possession.
+      const logo = t => safeUrl(t.logos?.[0]?.href || t.logo || teamList.find(x => x.id === t.id)?.logo || '');
+      const tz = (x, t, rot) => {
+        el('rect', {x, y:0, width:10, height:53.3, fill:safeColor('#' + (t.color || '1f5a27'))}, root);
+        const src = logo(t), cx = x + 5;
+        if (src) { const im = el('image', {href:src, x:cx - 4.2, y:CY - 4.2, width:8.4, height:8.4, transform:`rotate(${rot} ${cx} ${CY})`, preserveAspectRatio:'xMidYMid meet'}, root); im.setAttribute('opacity', .95); }
+        for (const y of [CY - 15, CY + 15]) el('text', {x:cx, y, fill:'#fff', 'font-size':3.2, 'font-weight':800, 'text-anchor':'middle', 'dominant-baseline':'central', 'letter-spacing':.5, transform:`rotate(${rot} ${cx} ${y})`, opacity:.9}, root, t.abbreviation || '');
+      };
+      tz(0, sc.offTeam, -90); tz(110, sc.defTeam, 90);
+    } else for (const x of [0, 110]) el('rect', {x, y:0, width:10, height:53.3, fill:'#1f5a27'}, root);   // plain green end zones
     uprights(root);
     const g = el('g', {stroke:'#fff', 'stroke-opacity':.6, 'stroke-width':.18}, root);
     for (let yd = 0; yd <= 100; yd += 5) el('line', {x1:10 + yd, y1:0, x2:10 + yd, y2:53.3, 'stroke-width':yd % 100 === 0 ? .35 : .18}, g);

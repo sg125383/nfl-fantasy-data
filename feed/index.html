@@ -97,6 +97,17 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
 .fcap{font-size:12px;color:var(--mute);margin:8px 2px 0}
 .watch{border:0;background:var(--bg);border-radius:999px;padding:3px 10px;min-height:30px;font-size:13px;font-weight:600;color:var(--ink)}
 .watch[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* Wide screens: field on the left and pinned in view, play stream on the right. */
+@media(min-width:1000px){
+  header .wrap,main.wrap{max-width:1400px}
+  header{padding-left:24px;padding-right:24px}
+  main.wrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(380px,1fr);gap:0 24px;align-items:start;padding:16px 24px 40px}
+  #field{grid-column:1;grid-row:1 / span 4;position:sticky;top:calc(var(--hh,170px) + 12px);padding:16px 18px 12px;margin:0}
+  #err,#feed,#more{grid-column:2}
+  #fsvg{max-height:calc(100vh - var(--hh,170px) - 150px)}
+  .fsit{font-size:14px}
+  .fsit b{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -634,6 +645,7 @@ const Field = (() => {
   const el = (tag, attrs, parent, text) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
   const safeColor = c => /^#[0-9a-f]{3,6}$/i.test(c) ? c : '#555';
   // The field is drawn lengthwise in yards, then turned upright so the offense always moves up the screen.
+  const WIDE = matchMedia('(min-width:1000px)');
   const VERTICAL = false;   // Tony prefers the sideways TV view; flip to true for an upright field.
   const turn = dir => !VERTICAL ? {t:'', a:0} : dir > 0 ? {t:'translate(0 120) rotate(-90)', a:90} : {t:'translate(53.3 0) rotate(90)', a:-90};
   function drawField(sc) {
@@ -642,7 +654,7 @@ const Field = (() => {
     const root = el('g', {transform:T.t}, svg);
     // Zoom to the part of the field where the play happened, like a TV overhead shot.
     const xs = [sc.losX - sc.dir * 9, sc.losX + sc.dir * 4, sc.endXY[0] + sc.dir * 4, ...(sc.fdX != null ? [sc.fdX] : [])];
-    const lo = Math.min(...xs) - 6, hi = Math.max(...xs) + 6, W = Math.min(120, Math.max(VERTICAL ? 50 : 64, hi - lo));
+    const lo = Math.min(...xs) - 6, hi = Math.max(...xs) + 6, W = Math.min(120, Math.max(VERTICAL ? 50 : WIDE.matches ? 80 : 64, hi - lo));
     sc.vx = Math.max(0, Math.min(120 - W, (lo + hi) / 2 - W / 2)); sc.vw = W;
     svg.setAttribute('viewBox', VERTICAL ? `0 ${(sc.dir > 0 ? 120 - sc.vx - W : sc.vx).toFixed(2)} 53.3 ${W.toFixed(2)}` : `${sc.vx.toFixed(2)} 0 ${W.toFixed(2)} 53.3`);
     const up = (x, y) => `rotate(${sc.a} ${x} ${y})`;
@@ -720,7 +732,7 @@ const Field = (() => {
   }
   // ---------- replay a whole game, every pass and run by both offenses, in order ----------
   // Scroll so the field sits just under the sticky header.
-  function toField() { const top = $('field').getBoundingClientRect().top + scrollY - document.querySelector('header').offsetHeight - 8; scrollTo({top:Math.max(0, top), behavior:reduce.matches ? 'auto' : 'smooth'}); }
+  function toField() { if (WIDE.matches) return; const top = $('field').getBoundingClientRect().top + scrollY - document.querySelector('header').offsetHeight - 8; scrollTo({top:Math.max(0, top), behavior:reduce.matches ? 'auto' : 'smooth'}); }
   function queueNext(ms) { clearTimeout(F.rp.timer); F.rp.timer = setTimeout(nextReplay, ms); }
   function nextReplay() {
     const rp = F.rp; if (!rp) return;
@@ -869,6 +881,9 @@ function importFromHash() {
   try { text = decodeURIComponent(m[1]); } catch { return; }
   importPlayers(parseList(text)).catch(e => { $('impmsg').textContent = 'Import failed: ' + e.message; $('impmsg').hidden = false; });
 }
+// Keep the pinned field just under the header, whatever height the header wraps to.
+const setHH = () => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px');
+addEventListener('resize', setHH); new ResizeObserver(setHH).observe(document.querySelector('header')); setHH();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(true); });
 addEventListener('hashchange', importFromHash);
 render();

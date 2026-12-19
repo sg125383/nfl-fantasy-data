@@ -100,6 +100,21 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
 #fsvg{display:block;width:100%;height:auto;max-height:68vh;border-radius:10px;background:#2b7535;touch-action:manipulation}
 #fsvg text{font-family:"Inter Tight",Inter,sans-serif;pointer-events:none}
 .fcap{font-size:12px;color:var(--mute);margin:8px 2px 0}
+#team{background:var(--card);border-radius:18px;padding:14px 14px 10px;margin-bottom:12px}
+.thead{display:flex;align-items:baseline;gap:10px}
+.thead b{font:700 17px/1.2 "Inter Tight",Inter,sans-serif;margin-right:auto}
+.ttot{font:800 34px/1 "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.tcols{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:2px 0 6px}
+.tlist{list-style:none;margin:0;padding:0}
+.tlist li{display:grid;grid-template-columns:3em 32px minmax(0,1fr) 3.4em 3.6em;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.tlist li.live .slot{color:var(--red)}
+.tlist .slot{font-weight:700;font-size:13px;color:var(--mute)}
+.tlist .nm{font-weight:600;font-size:15px;line-height:1.25}
+.tlist .nm small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.tlist .proj{text-align:right;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tlist .pt{text-align:right;font:800 18px "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.chip .star{color:var(--ink);font-size:17px}
+.chip .star[aria-pressed=true]{color:#d99a00}
 .watch{border:0;background:var(--bg);border-radius:999px;padding:3px 10px;min-height:30px;font-size:13px;font-weight:600;color:var(--ink)}
 .watch[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 /* Wide screens: field on the left and pinned in view, play stream on the right. */
@@ -107,9 +122,10 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
   header .wrap,main.wrap{max-width:1400px}
   header{padding-left:24px;padding-right:24px}
   main.wrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(380px,1fr);gap:0 24px;align-items:start;padding:16px 24px 40px}
-  #field{grid-column:1;grid-row:1 / span 4;position:sticky;top:calc(var(--hh,170px) + 12px);padding:16px 18px 12px;margin:0}
+  #side{grid-column:1;grid-row:1 / span 4;position:sticky;top:calc(var(--hh,170px) + 12px);max-height:calc(100vh - var(--hh,170px) - 24px);overflow:auto;scrollbar-width:thin}
+  #field{padding:16px 18px 12px}
   #err,#feed,#more{grid-column:2}
-  #fsvg{max-height:calc(100vh - var(--hh,170px) - 150px)}
+  #fsvg{max-height:calc(100vh - var(--hh,170px) - 190px)}
   .fsit{font-size:14px}
   .fsit b{font-size:18px}
 }
@@ -132,11 +148,14 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
 </div></header>
 <main class="wrap">
   <p id="err" hidden></p>
+  <div id="side">
   <section id="field" aria-label="Field view">
     <div class="fhead"><div class="fsit" id="fsit"></div><button class="fbtn" id="fgame" type="button" hidden>▶ Whole game</button><button class="fbtn" id="freplay" type="button">Replay</button><button class="fbtn" id="fnext" type="button" hidden>Next</button><button class="fbtn live" id="flive" type="button" hidden>Back to live</button></div>
     <svg id="fsvg" viewBox="0 0 120 53.3" role="img" aria-label="Field view of the play"></svg>
     <p class="fcap">Drawn from ESPN's play-by-play: where the play started and ended, the pass direction and who had the ball are real. The other players' spots are illustrative.</p>
   </section>
+  <section id="team" aria-label="My starters"></section>
+  </div>
   <ol id="feed"></ol>
   <button id="more" hidden>Show more</button>
 </main>
@@ -177,6 +196,8 @@ const getJSON = async url => { const r = await fetch(url, {cache:'no-store'}); i
 const S = {
   teams: load('sl.teams', []),       // [{id,abbr,name,logo}]
   players: load('sl.players', []),   // [{id,name,first,last,teamId,teamAbbr,pos,face}]
+  starters: load('sl.starters', []), // [{id,slot,proj}] your fantasy lineup, from the Lineup Planner or starred here
+  startWk: load('sl.startWk', null),
   fmt: load('sl.fmt', '1'),
   filter: 'all',
   game: null,       // selected game id or null
@@ -250,8 +271,10 @@ $('results').addEventListener('click', async e => {
   persist(); $('q').value = ''; $('results').innerHTML = ''; $('qhint').hidden = false;
   refresh(true);
 });
-function persist() { save('sl.teams', S.teams); save('sl.players', S.players); }
+function persist() { save('sl.teams', S.teams); save('sl.players', S.players); S.starters = S.starters.filter(x => S.players.some(p => p.id === x.id)); save('sl.starters', S.starters); save('sl.startWk', S.startWk); }
 $('sheet').addEventListener('click', e => {
+  const st = e.target.closest('[data-star]');
+  if (st) { const id = st.dataset.star; S.starters = S.starters.some(x => x.id === id) ? S.starters.filter(x => x.id !== id) : [...S.starters, {id, slot:'', proj:null}]; persist(); render(); return; }
   const b = e.target.closest('[data-rm]'); if (!b) return;
   const [kind, id] = b.dataset.rm.split(':');
   S[kind] = S[kind].filter(x => x.id !== id); persist(); render();
@@ -423,7 +446,8 @@ function ago(ms) {
 function render() {
   const {items, totals} = buildItems();
   $('favTeams').innerHTML = S.teams.map(t => `<span class="chip"><img class="logo" alt="" src="${esc(safeUrl(t.logo))}"><b>${esc(t.abbr)}</b><button aria-label="Unfollow ${esc(t.name)}" data-rm="teams:${esc(t.id)}">×</button></span>`).join('') || '<span class="hint">None yet.</span>';
-  $('favPlayers').innerHTML = S.players.map(p => `<span class="chip"><img class="face" alt="" src="${esc(safeUrl(p.face))}"><b>${esc(p.name)}</b>${p.id in totals ? `<span class="pts">${esc(totals[p.id].toFixed(1))}</span>` : ''}<button aria-label="Unfollow ${esc(p.name)}" data-rm="players:${esc(p.id)}">×</button></span>`).join('') || '<span class="hint">None yet.</span>';
+  $('favPlayers').innerHTML = S.players.map(p => `<span class="chip"><img class="face" alt="" src="${esc(safeUrl(p.face))}"><b>${esc(p.name)}</b>${p.id in totals ? `<span class="pts">${esc(totals[p.id].toFixed(1))}</span>` : ''}<button class="star" aria-pressed="${S.starters.some(x => x.id === p.id)}" aria-label="Starter: ${esc(p.name)}" title="Count in my starters total" data-star="${esc(p.id)}">${S.starters.some(x => x.id === p.id) ? '★' : '☆'}</button><button aria-label="Unfollow ${esc(p.name)}" data-rm="players:${esc(p.id)}">×</button></span>`).join('') || '<span class="hint">None yet.</span>';
+  renderTeam(totals);
   $('open').textContent = S.players.length + S.teams.length ? `Following ${S.players.length + S.teams.length}` : 'Follow';
 
   const live = S.events.some(ev => ev.status.type.state === 'in');
@@ -859,6 +883,33 @@ const Field = (() => {
     pin(k) { stopReplay(true); F.pin = k; F.key = null; update(); toField(); },
   };
 })();
+// ---------- my starters: a running total like a fantasy matchup screen ----------
+const SLOT_ORDER = {QB:0, RB:1, WR:2, TE:3, FLEX:4, K:5, PK:5};
+function gameFor(teamId) { return S.events.find(ev => ev.competitions[0].competitors.some(c => c.team.id === teamId)); }
+function renderTeam(totals) {
+  const st = S.starters.map(x => ({...x, p:S.players.find(p => p.id === x.id)})).filter(x => x.p)
+    .sort((a, b) => (SLOT_ORDER[a.slot || a.p.pos] ?? 9) - (SLOT_ORDER[b.slot || b.p.pos] ?? 9));
+  const box = $('team');
+  if (!st.length) {
+    box.innerHTML = `<div class="thead"><b>My starters</b></div><p class="hint">Use "Follow my roster in Sideline" in the Lineup Planner to bring in your starters, or tap ☆ next to a player under Following.</p>`;
+    return;
+  }
+  let tot = 0, proj = 0, hasProj = false, left = 0;
+  const rows = st.map(x => {
+    const v = totals[x.id] || 0; tot += v;
+    if (x.proj != null) { proj += x.proj; hasProj = true; }
+    const ev = gameFor(x.p.teamId), state = ev?.status.type.state;
+    const when = !ev ? (S.loaded ? 'Bye or no game' : '') : state === 'pre' ? new Date(ev.date).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) : state === 'in' ? ev.status.type.shortDetail : 'Final';
+    if (!ev || state !== 'post') left++;
+    const opp = ev ? ev.competitions[0].competitors.find(c => c.team.id !== x.p.teamId)?.team.abbreviation : '';
+    return `<li class="${state === 'in' ? 'live' : ''}"><span class="slot">${esc(x.slot || x.p.pos)}</span><img class="face" alt="" src="${esc(safeUrl(x.p.face))}"><span class="nm">${esc(x.p.name)}<small>${esc(x.p.teamAbbr)}${opp ? ' vs ' + esc(opp) : ''} · ${esc(when)}</small></span>${x.proj != null ? `<span class="proj">${esc(x.proj.toFixed(1))}</span>` : '<span class="proj"></span>'}<b class="pt">${esc(v.toFixed(1))}</b></li>`;
+  }).join('');
+  const fmtName = {'1':'PPR', '0.5':'half PPR', '0':'standard'}[S.fmt];
+  box.innerHTML = `<div class="thead"><b>My starters${S.startWk ? ' · week ' + esc(S.startWk) : ''}</b><span class="ttot">${esc(tot.toFixed(1))}</span></div>
+    <div class="tcols"><span>${left ? esc(left) + ' still to play' : 'All games final'}</span>${hasProj ? `<span>Proj ${esc(proj.toFixed(1))}</span>` : ''}</div>
+    <ol class="tlist">${rows}</ol>
+    <p class="hint">${hasProj ? 'Left number is the Lineup Planner projection, right is points so far. ' : ''}Live ${esc(fmtName)} points estimated from the play-by-play. QBs, kickers and defenses count only if you star them here.</p>`;
+}
 // ---------- import a roster (from the Lineup Planner link, or pasted) ----------
 const TEAM_ALIAS = {LA:'LAR', WAS:'WSH', JAC:'JAX', LV:'LV', OAK:'LV', SD:'LAC', STL:'LAR'};
 const normName = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.'’]/g, '').replace(/\b(jr|sr|ii|iii|iv|v)\b/g, '').replace(/[^a-z]+/g, ' ').trim();
@@ -868,16 +919,29 @@ function parseList(text) {
     return m ? {name:m[1], team:m[2].toUpperCase()} : {name:s, team:''};
   });
 }
-async function importPlayers(list) {
+const FANTASY = new Set(['QB','RB','WR','TE','PK','K','FB']);
+function matchOne(it) {
+  const n = normName(it.name), team = TEAM_ALIAS[it.team] || it.team;
+  let c = rosterIdx.filter(p => normName(p.name) === n);
+  if (c.length > 1 && team) c = c.filter(p => p.teamAbbr === team).length ? c.filter(p => p.teamAbbr === team) : c;
+  if (c.length > 1) c = c.filter(p => FANTASY.has(p.pos)).length ? c.filter(p => FANTASY.has(p.pos)) : c;
+  return c[0];
+}
+async function importPlayers(list, starters, wk) {
   await loadIndex();
-  const FANTASY = new Set(['QB','RB','WR','TE','PK','K','FB']);
   const added = [], missed = [];
+  if (starters) {
+    // Starters ride along with the roster: Name|TEAM|SLOT|PROJ
+    S.starters = [];
+    for (const it of starters) {
+      const p = matchOne(it); if (!p) continue;
+      if (!S.players.some(x => x.id === p.id)) S.players.push(p);
+      S.starters.push({id:p.id, slot:it.slot || '', proj:Number.isFinite(it.proj) ? it.proj : null});
+    }
+    S.startWk = wk || null;
+  }
   for (const it of list) {
-    const n = normName(it.name), team = TEAM_ALIAS[it.team] || it.team;
-    let c = rosterIdx.filter(p => normName(p.name) === n);
-    if (c.length > 1 && team) c = c.filter(p => p.teamAbbr === team).length ? c.filter(p => p.teamAbbr === team) : c;
-    if (c.length > 1) c = c.filter(p => FANTASY.has(p.pos)).length ? c.filter(p => FANTASY.has(p.pos)) : c;
-    const p = c[0];
+    const p = matchOne(it);
     if (!p) { missed.push(it.name); continue; }
     if (!S.players.some(x => x.id === p.id)) S.players.push(p);
     added.push(p.name);
@@ -898,11 +962,14 @@ function importFromHash() {
   if (rp) { Field.replay(rp[1]); return; }
   const m = location.hash.match(/^#import=([^&]*)(?:&fmt=([\d.]+))?/);
   if (!m) return;
+  const sm = location.hash.match(/&start=([^&]*)/), wm = location.hash.match(/&wk=(\d+)/);
+  let starters = null;
+  if (sm) { try { starters = decodeURIComponent(sm[1]).split(';').filter(Boolean).map(s => { const [name, team, slot, proj] = s.split('|'); return {name, team:(team || '').toUpperCase(), slot:(slot || '').toUpperCase().slice(0, 4), proj:proj === undefined || proj === '' ? NaN : +proj}; }); } catch {} }
   try { history.replaceState(null, '', location.pathname + location.search); } catch {}
   if (m[2] && ['1', '0.5', '0'].includes(m[2])) { S.fmt = m[2]; $('fmt').value = m[2]; save('sl.fmt', S.fmt); }
   let text = '';
   try { text = decodeURIComponent(m[1]); } catch { return; }
-  importPlayers(parseList(text)).catch(e => { $('impmsg').textContent = 'Import failed: ' + e.message; $('impmsg').hidden = false; });
+  importPlayers(parseList(text), starters, wm ? wm[1] : null).catch(e => { $('impmsg').textContent = 'Import failed: ' + e.message; $('impmsg').hidden = false; });
 }
 // Keep the pinned field just under the header, whatever height the header wraps to.
 const setHH = () => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px');

@@ -152,7 +152,6 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
   <div id="filters">
     <button data-f="all" aria-pressed="true">All</button>
     <button data-f="players">My players</button>
-    <button data-f="big">Big plays</button>
     <button data-f="score">Scores</button>
   </div>
 </div></header>
@@ -583,7 +582,6 @@ function render() {
 
   let list = items.filter(i => !S.game || i.ev === S.game);
   if (S.filter === 'players') list = list.filter(i => i.hits.length);
-  if (S.filter === 'big') list = list.filter(i => isBig(i.pl));
   if (S.filter === 'score') list = list.filter(i => isScore(i.pl));
   const shown = list.slice(0, S.limit);
   $('more').hidden = list.length <= S.limit;

@@ -1318,7 +1318,10 @@ function dstPoints(sum, tid) {
       if (/blocked (punt|field goal)/i.test(ty)) c.blk++;
     }
     // ESPN writes "RECOVERED by" in capitals only when the ball changes hands (offense, punts and kickoffs alike).
-    for (const m of t.matchAll(/RECOVERED by ([A-Z]{2,3})-/g)) if (GB_CODE(m[1]) === GB_CODE(me.team.abbreviation)) c.fr++;
+    // Only fumbles and muffs count (not onside kicks or blocked kicks), and on a normal snap only if the defense got it.
+    if (/FUMBLES|MUFFS/i.test(t) && (KICK.test(t) || off !== tid))
+      for (const m of t.matchAll(/RECOVERED by ([A-Z]{2,3})-/g)) if (GB_CODE(m[1]) === GB_CODE(me.team.abbreviation)) c.fr++;
+    if (off && off !== tid && !KICK.test(t) && /FUMBLES[^.]*Touchback/i.test(t)) c.fr++;   // fumbled out of our end zone
     if (mine >= 6 && /return touchdown|interception return|fumble return|recovery.*touchdown|blocked.*touchdown/i.test(ty)) c.td++;
     if (mine === 2 && /safety/i.test(ty)) c.sf++;
   }

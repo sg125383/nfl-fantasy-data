@@ -374,11 +374,12 @@ function summaryPoints(play, t, p, ppr) {
 }
 // An offensive spot foul (holding, illegal block) behind the end of a run or catch keeps
 // only the yards gained up to the foul. Returns those yards, or null when no such foul.
+const GB_CODE = x => ({ARZ:'ARI', BLT:'BAL', CLV:'CLE', HST:'HOU', LA:'LAR', SL:'LAR', SD:'LAC', OAK:'LV', JAC:'JAX', WAS:'WSH'})[x] || x;
 function footYards(play, t) {
   const m = t.match(/PENALTY on ([A-Z]{2,3})-[^,]*,\s*([^,]+),\s*\d+ yards?,\s*enforced at ([A-Z]{2,3} )?(\d+)/i);
   if (!m || /no play/i.test(t) || /defensive|roughing the passer|neutral zone|offside|encroach|illegal contact/i.test(m[2])) return null;
   // Play text uses old gamebook codes (ARZ, BLT, CLV, HST) where the spot text uses ARI, BAL, CLE, HOU.
-  const AB = x => ({ARZ:'ARI', BLT:'BAL', CLV:'CLE', HST:'HOU', LA:'LAR', SL:'LAR', SD:'LAC', OAK:'LV', JAC:'JAX', WAS:'WSH'})[x] || x;
+  const AB = GB_CODE;
   const st = play.start || {}, ytez = st.yardsToEndzone, ps = (st.possessionText || '').match(/^([A-Z]{2,3})\s+(\d+)/);
   if (ytez == null) return null;
   const startPos = 100 - ytez;
@@ -1313,10 +1314,11 @@ function dstPoints(sum, tid) {
     if (/\bno play\b/i.test(t)) continue;
     if (off && off !== tid) {
       if (/\bsacked\b/i.test(t)) c.sack++;
-      if (/interception/i.test(ty)) c.int++;
-      if (/^Fumble Recovery \(Opponent\)$|Sack Opp Fumble Recovery|Fumble Return Touchdown/i.test(ty)) c.fr++;
+      if (/INTERCEPTED by/.test(t)) c.int++;
       if (/blocked (punt|field goal)/i.test(ty)) c.blk++;
-    } else if (off === tid && /Recovery \(Opponent\)/i.test(ty) && KICK.test(t)) c.fr++;   // they muffed or fumbled our punt or kickoff
+    }
+    // ESPN writes "RECOVERED by" in capitals only when the ball changes hands (offense, punts and kickoffs alike).
+    for (const m of t.matchAll(/RECOVERED by ([A-Z]{2,3})-/g)) if (GB_CODE(m[1]) === GB_CODE(me.team.abbreviation)) c.fr++;
     if (mine >= 6 && /return touchdown|interception return|fumble return|recovery.*touchdown|blocked.*touchdown/i.test(ty)) c.td++;
     if (mine === 2 && /safety/i.test(ty)) c.sf++;
   }

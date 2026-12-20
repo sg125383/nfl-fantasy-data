@@ -185,6 +185,8 @@ img.face{width:32px;height:32px;border-radius:50%;object-fit:cover;background:va
   <p class="hint" id="impmsg" hidden></p>
   <div class="sub">Players</div>
   <div class="chips" id="favPlayers"></div>
+  <div class="sub">Defenses (fantasy points only)</div>
+  <div class="chips" id="favDefs"></div>
   <div class="sub">Teams (every play)</div>
   <div class="chips" id="favTeams"></div>
   <div class="sub">Settings</div>
@@ -207,7 +209,8 @@ const getJSON = async url => { const r = await fetch(url, {cache:'no-store'}); i
 const S = {
   teams: load('sl.teams', []),       // [{id,abbr,name,logo}]
   players: load('sl.players', []),   // [{id,name,first,last,teamId,teamAbbr,pos,face}]
-  starters: load('sl.starters', []), // [{id,slot,proj}] your fantasy lineup, from the Lineup Planner or starred here
+  starters: load('sl.starters', []),
+  defs: load('sl.defs', []),         // [{id,abbr,name,logo}] fantasy defenses (D/ST): points only, never in the play-by-play // [{id,slot,proj}] your fantasy lineup, from the Lineup Planner or starred here
   startWk: load('sl.startWk', null),
   fmt: load('sl.fmt', '1'),
   view: load('sl.view', 'mine'),     // 'mine' = your follows, 'prime' = every play of the night games
@@ -266,7 +269,7 @@ async function search(q) {
     .sort((a, b) => (POS_RANK[a.pos] ?? 9) - (POS_RANK[b.pos] ?? 9)).slice(0, 12);
   ul.innerHTML = teams.map(rowTeam).join('') + ppl.map(rowPlayer).join('') + (teams.length + ppl.length ? '' : '<li class="hint">No match.</li>');
 }
-const rowTeam = t => `<li><button data-add-team="${esc(t.id)}"><img class="logo" alt="" src="${esc(safeUrl(t.logo))}"><span><b>${esc(t.name)}</b><br><small class="hint">Team · every play</small></span></button></li>`;
+const rowTeam = t => `<li><button data-add-team="${esc(t.id)}"><img class="logo" alt="" src="${esc(safeUrl(t.logo))}"><span><b>${esc(t.name)}</b><br><small class="hint">Team · every play</small></span></button></li><li><button data-add-def="${esc(t.id)}"><img class="logo" alt="" src="${esc(safeUrl(t.logo))}"><span><b>${esc(t.abbr)} D/ST</b><br><small class="hint">Fantasy defense · points only, not in the plays</small></span></button></li>`;
 const rowPlayer = p => `<li><button data-add-player="${esc(p.id)}"><img class="face" alt="" src="${esc(safeUrl(p.face))}"><span><b>${esc(p.name)}</b><br><small class="hint">${esc(p.pos)} · ${esc(p.teamAbbr)}</small></span></button></li>`;
 
 let qTimer;
@@ -276,6 +279,9 @@ $('results').addEventListener('click', async e => {
   if (b.dataset.addTeam) {
     const t = teamList.find(x => x.id === b.dataset.addTeam);
     if (t && !S.teams.some(x => x.id === t.id)) S.teams.push(t);
+  } else if (b.dataset.addDef) {
+    const t = teamList.find(x => x.id === b.dataset.addDef);
+    if (t && !S.defs.some(x => x.id === t.id)) S.defs.push(t);
   } else if (b.dataset.addPlayer) {
     const p = rosterIdx.find(x => x.id === b.dataset.addPlayer);
     if (p && !S.players.some(x => x.id === p.id)) S.players.push(p);
@@ -283,7 +289,7 @@ $('results').addEventListener('click', async e => {
   persist(); $('q').value = ''; $('results').innerHTML = ''; $('qhint').hidden = false;
   refresh(true);
 });
-function persist() { save('sl.teams', S.teams); save('sl.players', S.players); S.starters = S.starters.filter(x => S.players.some(p => p.id === x.id)); save('sl.starters', S.starters); save('sl.startWk', S.startWk); }
+function persist() { save('sl.defs', S.defs); save('sl.teams', S.teams); save('sl.players', S.players); S.starters = S.starters.filter(x => S.players.some(p => p.id === x.id)); save('sl.starters', S.starters); save('sl.startWk', S.startWk); }
 $('sheet').addEventListener('click', e => {
   const st = e.target.closest('[data-star]');
   if (st) { const id = st.dataset.star; S.starters = S.starters.some(x => x.id === id) ? S.starters.filter(x => x.id !== id) : [...S.starters, {id, slot:'', proj:null}]; persist(); render(); return; }
@@ -475,7 +481,7 @@ const isPrime = (ev, all) => {
   return !(all || []).some(o => o !== ev && Math.abs(Date.parse(o.date) - t) < 90 * 60e3);
 };
 const primeView = () => S.view === 'prime';
-const followedTeamIds = () => new Set([...S.teams.map(t => t.id), ...S.players.map(p => p.teamId)]);
+const followedTeamIds = () => new Set([...S.teams.map(t => t.id), ...S.players.map(p => p.teamId), ...S.defs.map(t => t.id)]);
 let busy = false, timer;
 async function refresh(force) {
   if (busy && !force) return; busy = true;
@@ -563,11 +569,14 @@ function ago(ms) {
 function render() {
   const {items, totals} = buildItems();
   $('favTeams').innerHTML = S.teams.map(t => `<span class="chip"><img class="logo" alt="" src="${esc(safeUrl(t.logo))}"><b>${esc(t.abbr)}</b><button aria-label="Unfollow ${esc(t.name)}" data-rm="teams:${esc(t.id)}">×</button></span>`).join('') || '<span class="hint">None yet.</span>';
+  const dst = defTotals();
+  $('favDefs').innerHTML = S.defs.map(t => `<span class="chip"><img class="logo" alt="" src="${esc(safeUrl(t.logo))}"><b>${esc(t.abbr)} D/ST</b>${dst[t.id] ? `<span class="pts">${esc(dst[t.id].pts.toFixed(1))}</span>` : ''}<button aria-label="Remove ${esc(t.name)} defense" data-rm="defs:${esc(t.id)}">×</button></span>`).join('') || '<span class="hint">None yet. Search a team and pick its D/ST.</span>';
   $('favPlayers').innerHTML = S.players.map(p => `<span class="chip"><img class="face" alt="" src="${esc(safeUrl(p.face))}"><b>${esc(p.name)}</b>${p.id in totals ? `<span class="pts">${esc(totals[p.id].toFixed(1))}</span>` : ''}<button class="star" aria-pressed="${S.starters.some(x => x.id === p.id)}" aria-label="Starter: ${esc(p.name)}" title="Count in my starters total" data-star="${esc(p.id)}">${S.starters.some(x => x.id === p.id) ? '★' : '☆'}</button><button aria-label="Unfollow ${esc(p.name)}" data-rm="players:${esc(p.id)}">×</button></span>`).join('') || '<span class="hint">None yet.</span>';
   $('team').hidden = primeView();
   for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.v === S.view);
   if (!Field.live()) renderTeam(totals);
-  $('open').textContent = S.players.length + S.teams.length ? `Following ${S.players.length + S.teams.length}` : 'Follow';
+  const nf = S.players.length + S.teams.length + S.defs.length;
+  $('open').textContent = nf ? `Following ${nf}` : 'Follow';
 
   const live = S.events.some(ev => ev.status.type.state === 'in');
   $('live').className = live ? 'on' : '';
@@ -1254,7 +1263,8 @@ function renderTeam(totals, replay) {
   const st = S.starters.map(x => ({...x, p:S.players.find(p => p.id === x.id)})).filter(x => x.p)
     .sort((a, b) => (SLOT_ORDER[a.slot || a.p.pos] ?? 9) - (SLOT_ORDER[b.slot || b.p.pos] ?? 9));
   const box = $('team');
-  if (!st.length) {
+  const dst = replay ? {} : defTotals();
+  if (!st.length && !(S.defs.length && !replay)) {
     box.innerHTML = `<div class="thead"><b>My starters</b></div><p class="hint">Use "Follow my roster in Sideline" in the Lineup Planner to bring in your starters, or tap ☆ next to a player under Following.</p>`;
     return;
   }
@@ -1267,15 +1277,62 @@ function renderTeam(totals, replay) {
     if (!replay && (!ev || state !== 'post')) left++;
     const opp = ev ? ev.competitions[0].competitors.find(c => c.team.id !== x.p.teamId)?.team.abbreviation : '';
     return `<li class="${state === 'in' ? 'live' : ''}"><span class="slot">${esc(x.slot || x.p.pos)}</span><img class="face" alt="" src="${esc(safeUrl(x.p.face))}"><span class="nm">${esc(x.p.name)}<small>${esc(x.p.teamAbbr)}${opp ? ' vs ' + esc(opp) : ''}${when ? ' · ' + esc(when) : ''}</small></span>${x.proj != null ? `<span class="proj">${esc(x.proj.toFixed(1))}</span>` : '<span class="proj"></span>'}<b class="pt">${esc(v.toFixed(1))}</b></li>`;
-  }).join('');
+  }).join('') + (replay ? '' : S.defs.map(d => {
+    const r = dst[d.id], v = r ? r.pts : 0; tot += v;
+    const ev = gameFor(d.id), state = ev?.status.type.state;
+    const when = !ev ? (S.loaded ? 'Bye or no game' : '') : state === 'pre' ? new Date(ev.date).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) : state === 'in' ? ev.status.type.shortDetail : 'Final';
+    if (!ev || state !== 'post') left++;
+    const opp = ev ? ev.competitions[0].competitors.find(c => c.team.id !== d.id)?.team.abbreviation : '';
+    const line = r ? [r.sack && r.sack + ' sk', r.int && r.int + ' int', r.fr && r.fr + ' fr', r.td && r.td + ' TD', r.sf && r.sf + ' sfty', r.blk && r.blk + ' blk', r.pa + ' PA', r.ya != null && r.ya + ' YA'].filter(Boolean).join(', ') : '';
+    return `<li class="${state === 'in' ? 'live' : ''}"><span class="slot">D/ST</span><img class="face" alt="" src="${esc(safeUrl(d.logo))}"><span class="nm">${esc(d.abbr)} D/ST<small>${opp ? 'vs ' + esc(opp) : ''}${when ? ' · ' + esc(when) : ''}${line ? ' · ' + esc(line) : ''}</small></span><span class="proj"></span><b class="pt">${esc(v.toFixed(1))}</b></li>`;
+  }).join(''));
   const fmtName = {'1':'PPR', '0.5':'half PPR', '0':'standard'}[S.fmt];
   box.innerHTML = `<div class="thead"><b>My starters${S.startWk ? ' · week ' + esc(S.startWk) : ''}</b><span class="ttot">${esc(tot.toFixed(1))}</span></div>
     <div class="tcols"><span>${replay ? 'Replay: points as they happened' : left ? esc(left) + ' still to play' : 'All games final'}</span>${hasProj ? `<span>Proj ${esc(proj.toFixed(1))}</span>` : ''}</div>
     <ol class="tlist">${rows}</ol>
-    <p class="hint">${hasProj ? 'Left number is the Lineup Planner projection, right is points so far. ' : ''}Live ${esc(fmtName)} points estimated from the play-by-play. QBs, kickers and defenses count only if you star them here.</p>`;
+    <p class="hint">${hasProj ? 'Left number is the Lineup Planner projection, right is points so far. ' : ''}Live ${esc(fmtName)} points estimated from the play-by-play. QBs and kickers count only if you star them here. Defenses you add count automatically (ESPN standard D/ST scoring).</p>`;
+}
+// ---------- fantasy defense (D/ST), ESPN standard scoring ----------
+// Sack 1, interception 2, fumble recovery 2, defensive or return TD 6, safety 2, blocked kick 2,
+// plus points-allowed and yards-allowed tiers. Counted from the play-by-play; never shown in the feed.
+const PA_TIERS = [[0, 5], [6, 4], [13, 3], [17, 1], [27, 0], [34, -1], [45, -3], [Infinity, -5]];
+const YA_TIERS = [[99, 5], [199, 3], [299, 2], [349, 0], [399, -1], [449, -3], [499, -5], [549, -6], [Infinity, -7]];
+const tier = (T, v) => T.find(([max]) => v <= max)[1];
+function dstPoints(sum, tid) {
+  const comp = sum?.header?.competitions?.[0]; if (!comp) return null;
+  const me = comp.competitors.find(c => c.team.id === tid), opp = comp.competitors.find(c => c.team.id !== tid); if (!me || !opp) return null;
+  const c = {sack:0, int:0, fr:0, td:0, sf:0, blk:0};
+  const seen = new Set(); let prev = {[me.homeAway]:0, [opp.homeAway]:0};
+  for (const d of [...(sum.drives?.previous || []), ...(sum.drives?.current ? [sum.drives.current] : [])]) for (const pl of d.plays || []) {
+    if (seen.has(pl.id)) continue; seen.add(pl.id);
+    const ty = pl.type?.text || '', off = pl.start?.team?.id;
+    let t = pl.text || ''; const r = t.search(/REVERSED\.\s*/i); if (r >= 0) t = t.slice(r);
+    t = t.replace(/\(?\s*TWO-POINT CONVERSION ATTEMPT[\s\S]*$/i, '');
+    const now = {home:+(pl.homeScore ?? prev.home), away:+(pl.awayScore ?? prev.away)};
+    const mine = now[me.homeAway] - prev[me.homeAway]; prev = now;
+    if (/\bno play\b/i.test(t)) continue;
+    if (off && off !== tid) {
+      if (/\bsacked\b/i.test(t)) c.sack++;
+      if (/interception/i.test(ty)) c.int++;
+      if (/^Fumble Recovery \(Opponent\)$|Sack Opp Fumble Recovery|Fumble Return Touchdown/i.test(ty)) c.fr++;
+      if (/blocked (punt|field goal)/i.test(ty)) c.blk++;
+    } else if (off === tid && /Recovery \(Opponent\)/i.test(ty) && KICK.test(t)) c.fr++;   // they muffed or fumbled our punt or kickoff
+    if (mine >= 6 && /return touchdown|interception return|fumble return|recovery.*touchdown|blocked.*touchdown/i.test(ty)) c.td++;
+    if (mine === 2 && /safety/i.test(ty)) c.sf++;
+  }
+  const pa = +opp.score || 0;
+  const ystat = (sum.boxscore?.teams || []).find(x => x.team.id === opp.team.id)?.statistics?.find(s => s.name === 'totalYards');
+  const ya = ystat ? +ystat.displayValue || 0 : null;
+  const pts = c.sack + 2 * c.int + 2 * c.fr + 6 * c.td + 2 * c.sf + 2 * c.blk + tier(PA_TIERS, pa) + (ya == null ? 0 : tier(YA_TIERS, ya));
+  return {pts, pa, ya, ...c};
+}
+function defTotals() {
+  const out = {};
+  for (const t of S.defs) { const ev = gameFor(t.id); const sum = ev && ev.status.type.state !== 'pre' ? S.summaries[ev.id] : null; if (sum) { const r = dstPoints(sum, t.id); if (r) out[t.id] = r; } }
+  return out;
 }
 // Hooks for checking point estimates against box scores (used for testing, harmless otherwise).
-window.SidelineTest = {fantasy, nameRe, playPoints, Field, loadIndex, getIdx: () => rosterIdx};
+window.SidelineTest = {dstPoints, fantasy, nameRe, playPoints, Field, loadIndex, getIdx: () => rosterIdx};
 // ---------- import a roster (from the Lineup Planner link, or pasted) ----------
 const TEAM_ALIAS = {LA:'LAR', WAS:'WSH', JAC:'JAX', LV:'LV', OAK:'LV', SD:'LAC', STL:'LAR'};
 const normName = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.'’]/g, '').replace(/\b(jr|sr|ii|iii|iv|v)\b/g, '').replace(/[^a-z]+/g, ' ').trim();

@@ -1,9 +1,9 @@
 {
  "meta": {
   "season": 2026,
-  "week": 15,
-  "updated": "Sat Dec 19, 10:14am CT",
-  "injury_week": 15,
+  "week": 16,
+  "updated": "Wed Dec 23, 7:04pm CT",
+  "injury_week": 16,
   "stats_through": 15,
   "roster_pct_date": "2026-12-01",
   "playoffs": [
@@ -26,16 +26,12 @@
   "waiver_max": 50,
   "bk_min": 90,
   "mae": {
-   "RB": 4.36,
-   "WR": 4.42,
-   "TE": 3.63
+   "RB": 4.3,
+   "WR": 4.44,
+   "TE": 3.61
   }
  },
  "weeks": [
-  [
-   15,
-   "Dec 17\u201321"
-  ],
   [
    16,
    "Dec 24\u201328"
@@ -61,20 +57,10 @@
    "weeks": [
     {
      "kind": "game",
-     "opp": "CAR",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 16.5,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
      "opp": "IND",
      "home": 0,
      "date": "2026-12-26",
-     "pts": 15.6,
+     "pts": 15.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -84,7 +70,7 @@
      "opp": "BAL",
      "home": 1,
      "date": "2026-12-31",
-     "pts": 14.6,
+     "pts": 15.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -94,7 +80,7 @@
      "opp": "CLE",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 14.7,
+     "pts": 14.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -113,20 +99,10 @@
    "weeks": [
     {
      "kind": "game",
-     "opp": "NE",
-     "home": 1,
-     "date": "2026-12-21",
-     "pts": 9.6,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
      "opp": "SF",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 9.0,
+     "pts": 7.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -136,7 +112,7 @@
      "opp": "LAC",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 9.8,
+     "pts": 9.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -146,7 +122,7 @@
      "opp": "LV",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 9.2,
+     "pts": 8.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -165,20 +141,10 @@
    "weeks": [
     {
      "kind": "game",
-     "opp": "DEN",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 14.5,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
      "opp": "TEN",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 15.7,
+     "pts": 17.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -188,7 +154,7 @@
      "opp": "ARI",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 15.5,
+     "pts": 16.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -198,7 +164,7 @@
      "opp": "KC",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 15.3,
+     "pts": 16.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -211,20 +177,10 @@
    "player": "Ollie Gordon II",
    "pos": "RB",
    "team": "MIA",
-   "note": "Questionable (Ankle)",
-   "status_text": "Questionable (Ankle)",
+   "note": null,
+   "status_text": null,
    "fill_in": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "GB",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 9.1,
-     "tag": "Questionable",
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "LAC",
@@ -240,7 +196,7 @@
      "opp": "BUF",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 10.1,
+     "pts": 9.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -250,7 +206,7 @@
      "opp": "NE",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 10.3,
+     "pts": 10.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -269,16 +225,6 @@
    "weeks": [
     {
      "kind": "game",
-     "opp": "MIA",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 14.0,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
      "opp": "CHI",
      "home": 0,
      "date": "2026-12-25",
@@ -292,7 +238,7 @@
      "opp": "HOU",
      "home": 1,
      "date": "2027-01-04",
-     "pts": 12.8,
+     "pts": 13.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -302,7 +248,7 @@
      "opp": "DET",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 13.1,
+     "pts": 13.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -330,10 +276,6 @@
     {
      "kind": "out",
      "tag": "IR"
-    },
-    {
-     "kind": "out",
-     "tag": "IR"
     }
    ],
    "ex": null
@@ -349,20 +291,10 @@
    "weeks": [
     {
      "kind": "game",
-     "opp": "MIA",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 15.7,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
      "opp": "CHI",
      "home": 0,
      "date": "2026-12-25",
-     "pts": 15.2,
+     "pts": 14.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -372,7 +304,7 @@
      "opp": "HOU",
      "home": 1,
      "date": "2027-01-04",
-     "pts": 15.3,
+     "pts": 14.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -382,7 +314,7 @@
      "opp": "DET",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 15.5,
+     "pts": 14.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -401,20 +333,10 @@
    "weeks": [
     {
      "kind": "game",
-     "opp": "NE",
-     "home": 1,
-     "date": "2026-12-21",
-     "pts": 10.8,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
      "opp": "SF",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 10.7,
+     "pts": 9.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -424,7 +346,7 @@
      "opp": "LAC",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 10.7,
+     "pts": 9.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -434,7 +356,7 @@
      "opp": "LV",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 11.2,
+     "pts": 10.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -453,20 +375,10 @@
    "weeks": [
     {
      "kind": "game",
-     "opp": "PIT",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 15.3,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
      "opp": "CLE",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 15.6,
+     "pts": 14.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -476,7 +388,7 @@
      "opp": "CIN",
      "home": 0,
      "date": "2026-12-31",
-     "pts": 15.5,
+     "pts": 15.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -486,7 +398,7 @@
      "opp": "PIT",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 15.5,
+     "pts": 14.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -505,20 +417,10 @@
    "weeks": [
     {
      "kind": "game",
-     "opp": "TEN",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 10.9,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
      "opp": "CIN",
      "home": 1,
      "date": "2026-12-26",
-     "pts": 10.8,
+     "pts": 11.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -528,7 +430,7 @@
      "opp": "CLE",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 10.4,
+     "pts": 11.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -538,7 +440,7 @@
      "opp": "JAX",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 10.2,
+     "pts": 10.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -551,26 +453,16 @@
    "player": "T.J. Hockenson",
    "pos": "TE",
    "team": "MIN",
-   "note": "Questionable (Chest)",
-   "status_text": "Questionable (Chest)",
+   "note": null,
+   "status_text": null,
    "fill_in": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "DET",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 10.2,
-     "tag": "Questionable",
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "WAS",
      "home": 1,
      "date": "2026-12-26",
-     "pts": 10.2,
+     "pts": 10.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -580,7 +472,7 @@
      "opp": "NYJ",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 10.2,
+     "pts": 10.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -590,7 +482,7 @@
      "opp": "CHI",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 9.8,
+     "pts": 9.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -601,81 +493,20 @@
  ],
  "waivers": [
   {
-   "player": "Samaje Perine",
-   "pos": "RB",
-   "team": "CIN",
-   "owned": 25.9,
-   "xfp_last3": 7.6,
-   "xfp_rise": 1.3,
-   "injury": "Questionable (Hip)",
-   "weeks": [
-    {
-     "kind": "game",
-     "opp": "CAR",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 7.7,
-     "tag": "Questionable",
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
-     "opp": "IND",
-     "home": 0,
-     "date": "2026-12-26",
-     "pts": 6.9,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
-     "opp": "BAL",
-     "home": 1,
-     "date": "2026-12-31",
-     "pts": 5.8,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
-     "opp": "CLE",
-     "home": 1,
-     "date": "2027-01-10",
-     "pts": 5.9,
-     "tag": null,
-     "played": false,
-     "actual": null
-    }
-   ]
-  },
-  {
    "player": "Austin Ekeler",
    "pos": "RB",
    "team": "WAS",
    "owned": 11.1,
-   "xfp_last3": 6.6,
-   "xfp_rise": 0.6,
+   "xfp_last3": 4.1,
+   "xfp_rise": -2.4,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "ATL",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 7.2,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "MIN",
      "home": 0,
      "date": "2026-12-26",
-     "pts": 5.6,
+     "pts": 5.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -685,7 +516,7 @@
      "opp": "JAX",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 6.1,
+     "pts": 5.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -695,7 +526,7 @@
      "opp": "DAL",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 6.8,
+     "pts": 7.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -707,26 +538,16 @@
    "pos": "RB",
    "team": "BAL",
    "owned": 30.2,
-   "xfp_last3": 9.6,
-   "xfp_rise": 3.0,
+   "xfp_last3": 10.3,
+   "xfp_rise": 3.3,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "PIT",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 10.3,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "CLE",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 10.8,
+     "pts": 11.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -736,7 +557,7 @@
      "opp": "CIN",
      "home": 0,
      "date": "2026-12-31",
-     "pts": 10.8,
+     "pts": 11.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -746,7 +567,48 @@
      "opp": "PIT",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 11.1,
+     "pts": 11.8,
+     "tag": null,
+     "played": false,
+     "actual": null
+    }
+   ]
+  },
+  {
+   "player": "Sean Tucker",
+   "pos": "RB",
+   "team": "TB",
+   "owned": 1.3,
+   "xfp_last3": 11.2,
+   "xfp_rise": 7.9,
+   "injury": null,
+   "weeks": [
+    {
+     "kind": "game",
+     "opp": "ATL",
+     "home": 0,
+     "date": "2026-12-27",
+     "pts": 8.8,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "LA",
+     "home": 1,
+     "date": "2027-01-03",
+     "pts": 7.5,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "NO",
+     "home": 0,
+     "date": "2027-01-10",
+     "pts": 8.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -758,26 +620,16 @@
    "pos": "RB",
    "team": "NO",
    "owned": 12.2,
-   "xfp_last3": 4.3,
-   "xfp_rise": -3.0,
+   "xfp_last3": 5.7,
+   "xfp_rise": -0.4,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "TB",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 5.4,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "ARI",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 6.8,
+     "pts": 8.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -787,7 +639,7 @@
      "opp": "ATL",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 7.1,
+     "pts": 7.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -797,7 +649,48 @@
      "opp": "TB",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 6.2,
+     "pts": 7.2,
+     "tag": null,
+     "played": false,
+     "actual": null
+    }
+   ]
+  },
+  {
+   "player": "Jaylen Wright",
+   "pos": "RB",
+   "team": "MIA",
+   "owned": 2.5,
+   "xfp_last3": 6.5,
+   "xfp_rise": 4.1,
+   "injury": null,
+   "weeks": [
+    {
+     "kind": "game",
+     "opp": "LAC",
+     "home": 1,
+     "date": "2026-12-27",
+     "pts": 6.8,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "BUF",
+     "home": 1,
+     "date": "2027-01-03",
+     "pts": 5.9,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "NE",
+     "home": 0,
+     "date": "2027-01-10",
+     "pts": 7.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -809,26 +702,16 @@
    "pos": "RB",
    "team": "CLE",
    "owned": 29.3,
-   "xfp_last3": 9.0,
-   "xfp_rise": -1.3,
+   "xfp_last3": 9.4,
+   "xfp_rise": -0.4,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "NYG",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 11.3,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "BAL",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 8.9,
+     "pts": 9.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -838,7 +721,7 @@
      "opp": "IND",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 9.2,
+     "pts": 9.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -848,7 +731,7 @@
      "opp": "CIN",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 9.3,
+     "pts": 10.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -860,26 +743,16 @@
    "pos": "RB",
    "team": "CLE",
    "owned": 0.2,
-   "xfp_last3": 7.2,
-   "xfp_rise": 3.1,
+   "xfp_last3": 10.5,
+   "xfp_rise": 6.5,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "NYG",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 10.6,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "BAL",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 8.1,
+     "pts": 7.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -889,7 +762,7 @@
      "opp": "IND",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 8.4,
+     "pts": 7.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -899,7 +772,7 @@
      "opp": "CIN",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 8.6,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -917,20 +790,10 @@
    "weeks": [
     {
      "kind": "game",
-     "opp": "LAC",
-     "home": 0,
-     "date": "2026-12-17",
-     "pts": 7.6,
-     "tag": null,
-     "played": true,
-     "actual": 9.1
-    },
-    {
-     "kind": "game",
      "opp": "KC",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 6.3,
+     "pts": 6.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -940,7 +803,7 @@
      "opp": "PHI",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 5.8,
+     "pts": 7.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -962,26 +825,16 @@
    "pos": "WR",
    "team": "CHI",
    "owned": 6.9,
-   "xfp_last3": 8.8,
-   "xfp_rise": 1.3,
+   "xfp_last3": 10.3,
+   "xfp_rise": 2.7,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "BUF",
-     "home": 0,
-     "date": "2026-12-19",
-     "pts": 7.2,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "GB",
      "home": 1,
      "date": "2026-12-25",
-     "pts": 7.6,
+     "pts": 7.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -991,7 +844,7 @@
      "opp": "DET",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 7.5,
+     "pts": 8.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -1001,7 +854,7 @@
      "opp": "MIN",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 6.9,
+     "pts": 7.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -1013,20 +866,10 @@
    "pos": "WR",
    "team": "NE",
    "owned": 13.4,
-   "xfp_last3": 8.9,
-   "xfp_rise": -0.6,
+   "xfp_last3": 9.9,
+   "xfp_rise": 0.9,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "KC",
-     "home": 0,
-     "date": "2026-12-21",
-     "pts": 8.9,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "NYJ",
@@ -1060,30 +903,61 @@
    ]
   },
   {
-   "player": "Chris Godwin Jr.",
+   "player": "Cooper Kupp",
    "pos": "WR",
-   "team": "TB",
-   "owned": 46.0,
-   "xfp_last3": 8.9,
-   "xfp_rise": 2.4,
+   "team": "SEA",
+   "owned": 10.6,
+   "xfp_last3": 6.3,
+   "xfp_rise": 0.2,
    "injury": null,
    "weeks": [
     {
      "kind": "game",
-     "opp": "NO",
+     "opp": "LA",
      "home": 1,
-     "date": "2026-12-20",
-     "pts": 8.9,
+     "date": "2026-12-25",
+     "pts": 7.6,
      "tag": null,
      "played": false,
      "actual": null
     },
     {
      "kind": "game",
+     "opp": "CAR",
+     "home": 0,
+     "date": "2027-01-03",
+     "pts": 8.0,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "LA",
+     "home": 0,
+     "date": "2027-01-10",
+     "pts": 7.3,
+     "tag": null,
+     "played": false,
+     "actual": null
+    }
+   ]
+  },
+  {
+   "player": "Chris Godwin Jr.",
+   "pos": "WR",
+   "team": "TB",
+   "owned": 46.0,
+   "xfp_last3": 7.9,
+   "xfp_rise": 1.6,
+   "injury": null,
+   "weeks": [
+    {
+     "kind": "game",
      "opp": "ATL",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 8.6,
+     "pts": 7.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1093,7 +967,7 @@
      "opp": "LA",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 8.4,
+     "pts": 7.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -1103,7 +977,7 @@
      "opp": "NO",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 8.7,
+     "pts": 7.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1111,50 +985,40 @@
    ]
   },
   {
-   "player": "Jerry Jeudy",
+   "player": "Treylon Burks",
    "pos": "WR",
-   "team": "CLE",
-   "owned": 5.2,
-   "xfp_last3": 8.8,
-   "xfp_rise": 3.8,
+   "team": "WAS",
+   "owned": 5.4,
+   "xfp_last3": 4.6,
+   "xfp_rise": -1.7,
    "injury": null,
    "weeks": [
     {
      "kind": "game",
-     "opp": "NYG",
+     "opp": "MIN",
      "home": 0,
-     "date": "2026-12-20",
-     "pts": 7.3,
+     "date": "2026-12-26",
+     "pts": 5.9,
      "tag": null,
      "played": false,
      "actual": null
     },
     {
      "kind": "game",
-     "opp": "BAL",
+     "opp": "JAX",
      "home": 0,
-     "date": "2026-12-27",
-     "pts": 7.4,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
-     "opp": "IND",
-     "home": 1,
      "date": "2027-01-03",
-     "pts": 7.7,
+     "pts": 6.1,
      "tag": null,
      "played": false,
      "actual": null
     },
     {
      "kind": "game",
-     "opp": "CIN",
-     "home": 0,
+     "opp": "DAL",
+     "home": 1,
      "date": "2027-01-10",
-     "pts": 7.2,
+     "pts": 7.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1170,16 +1034,6 @@
    "xfp_rise": 5.6,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "SF",
-     "home": 1,
-     "date": "2026-12-17",
-     "pts": 9.4,
-     "tag": null,
-     "played": true,
-     "actual": 12.2
-    },
     {
      "kind": "game",
      "opp": "MIA",
@@ -1217,26 +1071,16 @@
    "pos": "WR",
    "team": "HOU",
    "owned": 35.4,
-   "xfp_last3": 10.7,
-   "xfp_rise": 0.9,
+   "xfp_last3": 12.1,
+   "xfp_rise": 2.8,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "JAX",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 8.7,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "PHI",
      "home": 0,
      "date": "2026-12-24",
-     "pts": 9.1,
+     "pts": 8.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -1246,7 +1090,7 @@
      "opp": "GB",
      "home": 0,
      "date": "2027-01-04",
-     "pts": 8.8,
+     "pts": 8.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -1256,7 +1100,7 @@
      "opp": "TEN",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 9.8,
+     "pts": 9.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1268,26 +1112,16 @@
    "pos": "WR",
    "team": "NE",
    "owned": 42.9,
-   "xfp_last3": 7.4,
-   "xfp_rise": -0.8,
+   "xfp_last3": 6.5,
+   "xfp_rise": -1.4,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "KC",
-     "home": 0,
-     "date": "2026-12-21",
-     "pts": 8.1,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "NYJ",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 8.7,
+     "pts": 8.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -1297,7 +1131,7 @@
      "opp": "DEN",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 8.5,
+     "pts": 7.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -1307,7 +1141,7 @@
      "opp": "MIA",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 9.0,
+     "pts": 8.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1319,26 +1153,16 @@
    "pos": "WR",
    "team": "NO",
    "owned": 35.1,
-   "xfp_last3": 12.1,
-   "xfp_rise": 1.4,
+   "xfp_last3": 8.3,
+   "xfp_rise": -3.2,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "TB",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 9.4,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "ARI",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 10.1,
+     "pts": 8.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -1348,7 +1172,7 @@
      "opp": "ATL",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 9.6,
+     "pts": 8.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1358,7 +1182,7 @@
      "opp": "TB",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 9.6,
+     "pts": 8.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -1370,26 +1194,16 @@
    "pos": "WR",
    "team": "HOU",
    "owned": 39.9,
-   "xfp_last3": 10.1,
-   "xfp_rise": 3.6,
+   "xfp_last3": 10.0,
+   "xfp_rise": 3.4,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "JAX",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 7.8,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "PHI",
      "home": 0,
      "date": "2026-12-24",
-     "pts": 8.1,
+     "pts": 8.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -1399,7 +1213,7 @@
      "opp": "GB",
      "home": 0,
      "date": "2027-01-04",
-     "pts": 7.9,
+     "pts": 8.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -1409,7 +1223,7 @@
      "opp": "TEN",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 8.8,
+     "pts": 8.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -1421,26 +1235,16 @@
    "pos": "WR",
    "team": "TB",
    "owned": 5.2,
-   "xfp_last3": 3.8,
-   "xfp_rise": null,
+   "xfp_last3": 8.2,
+   "xfp_rise": 6.7,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "NO",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 7.1,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "ATL",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 6.8,
+     "pts": 7.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -1450,7 +1254,7 @@
      "opp": "LA",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 6.6,
+     "pts": 6.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -1460,7 +1264,7 @@
      "opp": "NO",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 6.9,
+     "pts": 7.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -1472,26 +1276,16 @@
    "pos": "WR",
    "team": "NYJ",
    "owned": 46.3,
-   "xfp_last3": 8.1,
+   "xfp_last3": 7.2,
    "xfp_rise": -4.9,
    "injury": null,
    "weeks": [
     {
      "kind": "game",
-     "opp": "ARI",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 8.9,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
      "opp": "NE",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 8.8,
+     "pts": 8.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -1501,7 +1295,7 @@
      "opp": "MIN",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 8.3,
+     "pts": 8.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -1511,7 +1305,89 @@
      "opp": "BUF",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 8.4,
+     "pts": 8.3,
+     "tag": null,
+     "played": false,
+     "actual": null
+    }
+   ]
+  },
+  {
+   "player": "Keon Coleman",
+   "pos": "WR",
+   "team": "BUF",
+   "owned": 23.0,
+   "xfp_last3": 7.8,
+   "xfp_rise": -0.4,
+   "injury": null,
+   "weeks": [
+    {
+     "kind": "game",
+     "opp": "DEN",
+     "home": 0,
+     "date": "2026-12-25",
+     "pts": 6.6,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "MIA",
+     "home": 0,
+     "date": "2027-01-03",
+     "pts": 7.1,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "NYJ",
+     "home": 1,
+     "date": "2027-01-10",
+     "pts": 7.2,
+     "tag": null,
+     "played": false,
+     "actual": null
+    }
+   ]
+  },
+  {
+   "player": "Savion Williams",
+   "pos": "WR",
+   "team": "GB",
+   "owned": 1.0,
+   "xfp_last3": 8.2,
+   "xfp_rise": 1.9,
+   "injury": null,
+   "weeks": [
+    {
+     "kind": "game",
+     "opp": "CHI",
+     "home": 0,
+     "date": "2026-12-25",
+     "pts": 6.9,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "HOU",
+     "home": 1,
+     "date": "2027-01-04",
+     "pts": 6.6,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "DET",
+     "home": 1,
+     "date": "2027-01-10",
+     "pts": 7.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -1523,26 +1399,16 @@
    "pos": "WR",
    "team": "DEN",
    "owned": 18.9,
-   "xfp_last3": 13.7,
-   "xfp_rise": 7.5,
+   "xfp_last3": 14.7,
+   "xfp_rise": 7.8,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "LV",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 11.2,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "BUF",
      "home": 1,
      "date": "2026-12-25",
-     "pts": 10.9,
+     "pts": 12.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -1552,7 +1418,7 @@
      "opp": "NE",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 10.8,
+     "pts": 11.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -1562,7 +1428,7 @@
      "opp": "LAC",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 11.0,
+     "pts": 12.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -1574,26 +1440,16 @@
    "pos": "WR",
    "team": "TEN",
    "owned": 23.5,
-   "xfp_last3": 6.0,
-   "xfp_rise": -0.6,
+   "xfp_last3": 7.2,
+   "xfp_rise": 0.5,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "IND",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 7.8,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "LV",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 7.7,
+     "pts": 8.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -1603,7 +1459,7 @@
      "opp": "PIT",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 7.3,
+     "pts": 8.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1613,7 +1469,48 @@
      "opp": "HOU",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 7.1,
+     "pts": 8.1,
+     "tag": null,
+     "played": false,
+     "actual": null
+    }
+   ]
+  },
+  {
+   "player": "Xavier Restrepo",
+   "pos": "WR",
+   "team": "TEN",
+   "owned": 0.1,
+   "xfp_last3": 11.0,
+   "xfp_rise": 8.0,
+   "injury": null,
+   "weeks": [
+    {
+     "kind": "game",
+     "opp": "LV",
+     "home": 0,
+     "date": "2026-12-27",
+     "pts": 7.5,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "PIT",
+     "home": 1,
+     "date": "2027-01-03",
+     "pts": 6.9,
+     "tag": null,
+     "played": false,
+     "actual": null
+    },
+    {
+     "kind": "game",
+     "opp": "HOU",
+     "home": 0,
+     "date": "2027-01-10",
+     "pts": 6.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -1625,26 +1522,16 @@
    "pos": "WR",
    "team": "LA",
    "owned": 24.9,
-   "xfp_last3": 8.7,
-   "xfp_rise": 3.8,
+   "xfp_last3": 10.8,
+   "xfp_rise": 5.5,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "DAL",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 8.2,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "SEA",
      "home": 0,
      "date": "2026-12-25",
-     "pts": 6.7,
+     "pts": 7.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -1654,7 +1541,7 @@
      "opp": "TB",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 7.1,
+     "pts": 8.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -1664,7 +1551,7 @@
      "opp": "SEA",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 6.9,
+     "pts": 8.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -1678,18 +1565,8 @@
    "owned": 6.0,
    "xfp_last3": 6.2,
    "xfp_rise": -1.8,
-   "injury": "Questionable (Back)",
+   "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "SF",
-     "home": 1,
-     "date": "2026-12-17",
-     "pts": 7.8,
-     "tag": "Questionable",
-     "played": true,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "MIA",
@@ -1723,81 +1600,20 @@
    ]
   },
   {
-   "player": "Jack Bech",
-   "pos": "WR",
-   "team": "LV",
-   "owned": 9.4,
-   "xfp_last3": 5.8,
-   "xfp_rise": 0.1,
-   "injury": "Questionable (Concussion)",
-   "weeks": [
-    {
-     "kind": "game",
-     "opp": "DEN",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 5.8,
-     "tag": "Questionable",
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
-     "opp": "TEN",
-     "home": 1,
-     "date": "2026-12-27",
-     "pts": 7.1,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
-     "opp": "ARI",
-     "home": 0,
-     "date": "2027-01-03",
-     "pts": 6.4,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
-    {
-     "kind": "game",
-     "opp": "KC",
-     "home": 0,
-     "date": "2027-01-10",
-     "pts": 5.5,
-     "tag": null,
-     "played": false,
-     "actual": null
-    }
-   ]
-  },
-  {
    "player": "Makai Lemon",
    "pos": "WR",
    "team": "PHI",
    "owned": 46.4,
-   "xfp_last3": 7.7,
-   "xfp_rise": -0.5,
+   "xfp_last3": 6.5,
+   "xfp_rise": -1.9,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "SEA",
-     "home": 1,
-     "date": "2026-12-19",
-     "pts": 8.8,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "HOU",
      "home": 1,
      "date": "2026-12-24",
-     "pts": 9.1,
+     "pts": 9.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1807,7 +1623,7 @@
      "opp": "SF",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 9.1,
+     "pts": 9.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1817,7 +1633,7 @@
      "opp": "NYG",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 9.3,
+     "pts": 9.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -1829,26 +1645,16 @@
    "pos": "WR",
    "team": "BAL",
    "owned": 11.1,
-   "xfp_last3": 14.0,
-   "xfp_rise": 7.2,
+   "xfp_last3": 12.9,
+   "xfp_rise": 6.1,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "PIT",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 6.8,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "CLE",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 7.0,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -1858,7 +1664,7 @@
      "opp": "CIN",
      "home": 0,
      "date": "2026-12-31",
-     "pts": 6.9,
+     "pts": 7.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -1868,7 +1674,7 @@
      "opp": "PIT",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 7.0,
+     "pts": 7.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -1880,26 +1686,16 @@
    "pos": "WR",
    "team": "WAS",
    "owned": 42.9,
-   "xfp_last3": 10.0,
-   "xfp_rise": 2.1,
-   "injury": "Questionable (Knee)",
+   "xfp_last3": 11.8,
+   "xfp_rise": 4.3,
+   "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "ATL",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 10.3,
-     "tag": "Questionable",
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "MIN",
      "home": 0,
      "date": "2026-12-26",
-     "pts": 9.4,
+     "pts": 9.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -1909,7 +1705,7 @@
      "opp": "JAX",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 9.6,
+     "pts": 9.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -1931,26 +1727,16 @@
    "pos": "WR",
    "team": "NYG",
    "owned": 8.8,
-   "xfp_last3": 11.6,
-   "xfp_rise": 4.0,
+   "xfp_last3": 7.2,
+   "xfp_rise": -1.2,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "CLE",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 8.4,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "DET",
      "home": 0,
      "date": "2026-12-28",
-     "pts": 8.4,
+     "pts": 7.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -1960,7 +1746,7 @@
      "opp": "DAL",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 9.2,
+     "pts": 8.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -1970,7 +1756,7 @@
      "opp": "PHI",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 8.9,
+     "pts": 8.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -1982,26 +1768,16 @@
    "pos": "WR",
    "team": "TB",
    "owned": 3.4,
-   "xfp_last3": 10.9,
-   "xfp_rise": 4.1,
+   "xfp_last3": 11.3,
+   "xfp_rise": 4.2,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "NO",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 9.0,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "ATL",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 8.7,
+     "pts": 8.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2011,7 +1787,7 @@
      "opp": "LA",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 8.5,
+     "pts": 8.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -2021,7 +1797,7 @@
      "opp": "NO",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 8.8,
+     "pts": 8.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2033,26 +1809,16 @@
    "pos": "WR",
    "team": "ARI",
    "owned": 1.5,
-   "xfp_last3": 6.0,
-   "xfp_rise": -3.9,
+   "xfp_last3": 10.0,
+   "xfp_rise": 3.1,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "NYJ",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 7.9,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "NO",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 7.9,
+     "pts": 9.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2062,7 +1828,7 @@
      "opp": "LV",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 8.3,
+     "pts": 10.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -2072,7 +1838,7 @@
      "opp": "SF",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 7.8,
+     "pts": 9.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2084,26 +1850,16 @@
    "pos": "WR",
    "team": "JAX",
    "owned": 13.7,
-   "xfp_last3": 9.9,
-   "xfp_rise": 4.0,
+   "xfp_last3": 6.5,
+   "xfp_rise": -0.2,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "HOU",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 7.2,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "DAL",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 8.2,
+     "pts": 7.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2113,7 +1869,7 @@
      "opp": "WAS",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 7.7,
+     "pts": 7.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -2123,7 +1879,7 @@
      "opp": "IND",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 7.7,
+     "pts": 7.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -2135,26 +1891,16 @@
    "pos": "WR",
    "team": "ARI",
    "owned": 0.0,
-   "xfp_last3": 9.4,
-   "xfp_rise": 8.2,
+   "xfp_last3": 11.7,
+   "xfp_rise": 6.9,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "NYJ",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 11.2,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "NO",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 11.2,
+     "pts": 12.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -2164,7 +1910,7 @@
      "opp": "LV",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 11.6,
+     "pts": 12.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -2174,7 +1920,7 @@
      "opp": "SF",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 11.1,
+     "pts": 12.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -2186,26 +1932,16 @@
    "pos": "WR",
    "team": "PIT",
    "owned": 48.3,
-   "xfp_last3": 4.0,
-   "xfp_rise": -5.4,
+   "xfp_last3": 7.2,
+   "xfp_rise": -1.6,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "BAL",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 8.4,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "CAR",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 8.4,
+     "pts": 9.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -2215,7 +1951,7 @@
      "opp": "TEN",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 8.7,
+     "pts": 9.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -2225,7 +1961,7 @@
      "opp": "BAL",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 8.2,
+     "pts": 8.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2237,26 +1973,16 @@
    "pos": "WR",
    "team": "MIA",
    "owned": 46.8,
-   "xfp_last3": 9.8,
-   "xfp_rise": -0.7,
+   "xfp_last3": 5.5,
+   "xfp_rise": -5.4,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "GB",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 10.4,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "LAC",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 10.6,
+     "pts": 9.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -2266,7 +1992,7 @@
      "opp": "BUF",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 10.5,
+     "pts": 9.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -2276,7 +2002,7 @@
      "opp": "NE",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 10.4,
+     "pts": 9.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -2290,12 +2016,8 @@
    "owned": 34.1,
    "xfp_last3": 5.6,
    "xfp_rise": -2.2,
-   "injury": "Doubtful (Knee)",
+   "injury": null,
    "weeks": [
-    {
-     "kind": "out",
-     "tag": "Ruled out"
-    },
     {
      "kind": "game",
      "opp": "PIT",
@@ -2311,7 +2033,7 @@
      "opp": "SEA",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 7.0,
+     "pts": 7.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -2333,26 +2055,16 @@
    "pos": "TE",
    "team": "LA",
    "owned": 19.0,
-   "xfp_last3": 8.1,
-   "xfp_rise": -0.2,
+   "xfp_last3": 6.8,
+   "xfp_rise": -1.3,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "DAL",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 8.3,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "SEA",
      "home": 0,
      "date": "2026-12-25",
-     "pts": 7.3,
+     "pts": 6.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -2362,7 +2074,7 @@
      "opp": "TB",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 7.9,
+     "pts": 7.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -2372,7 +2084,7 @@
      "opp": "SEA",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 7.4,
+     "pts": 6.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2384,26 +2096,16 @@
    "pos": "TE",
    "team": "HOU",
    "owned": 33.5,
-   "xfp_last3": 8.4,
-   "xfp_rise": 0.4,
+   "xfp_last3": 9.1,
+   "xfp_rise": 1.0,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "JAX",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 6.6,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "PHI",
      "home": 0,
      "date": "2026-12-24",
-     "pts": 6.9,
+     "pts": 7.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -2413,7 +2115,7 @@
      "opp": "GB",
      "home": 0,
      "date": "2027-01-04",
-     "pts": 6.8,
+     "pts": 7.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -2423,7 +2125,7 @@
      "opp": "TEN",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 7.4,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2435,26 +2137,16 @@
    "pos": "TE",
    "team": "LA",
    "owned": 3.2,
-   "xfp_last3": 6.0,
-   "xfp_rise": -0.1,
+   "xfp_last3": 11.5,
+   "xfp_rise": 5.7,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "DAL",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 7.3,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "SEA",
      "home": 0,
      "date": "2026-12-25",
-     "pts": 6.3,
+     "pts": 7.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -2464,7 +2156,7 @@
      "opp": "TB",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 7.0,
+     "pts": 8.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -2474,7 +2166,7 @@
      "opp": "SEA",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 6.4,
+     "pts": 7.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -2486,26 +2178,16 @@
    "pos": "TE",
    "team": "PIT",
    "owned": 40.2,
-   "xfp_last3": 5.5,
-   "xfp_rise": -2.5,
+   "xfp_last3": 7.6,
+   "xfp_rise": 0.2,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "BAL",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 7.8,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "CAR",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 7.7,
+     "pts": 7.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -2515,7 +2197,7 @@
      "opp": "TEN",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 7.7,
+     "pts": 8.0,
      "tag": null,
      "played": false,
      "actual": null
@@ -2525,7 +2207,7 @@
      "opp": "BAL",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 7.7,
+     "pts": 7.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -2537,26 +2219,16 @@
    "pos": "TE",
    "team": "CAR",
    "owned": 1.1,
-   "xfp_last3": 8.2,
-   "xfp_rise": 1.5,
+   "xfp_last3": 11.6,
+   "xfp_rise": 5.3,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "CIN",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 8.1,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "PIT",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 7.5,
+     "pts": 8.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -2566,7 +2238,7 @@
      "opp": "SEA",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 7.5,
+     "pts": 8.3,
      "tag": null,
      "played": false,
      "actual": null
@@ -2576,7 +2248,7 @@
      "opp": "ATL",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 8.2,
+     "pts": 8.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -2588,20 +2260,10 @@
    "pos": "TE",
    "team": "MIA",
    "owned": 4.3,
-   "xfp_last3": 7.5,
-   "xfp_rise": 0.2,
+   "xfp_last3": 4.7,
+   "xfp_rise": -3.1,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "GB",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 7.1,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "LAC",
@@ -2617,7 +2279,7 @@
      "opp": "BUF",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 7.1,
+     "pts": 7.2,
      "tag": null,
      "played": false,
      "actual": null
@@ -2639,26 +2301,16 @@
    "pos": "TE",
    "team": "TB",
    "owned": 5.5,
-   "xfp_last3": 11.2,
-   "xfp_rise": 3.6,
+   "xfp_last3": 8.1,
+   "xfp_rise": -0.1,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "NO",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 10.2,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "ATL",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 9.9,
+     "pts": 9.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -2668,7 +2320,7 @@
      "opp": "LA",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 9.6,
+     "pts": 9.1,
      "tag": null,
      "played": false,
      "actual": null
@@ -2678,7 +2330,7 @@
      "opp": "NO",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 10.1,
+     "pts": 9.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -2690,20 +2342,10 @@
    "pos": "TE",
    "team": "LV",
    "owned": 37.5,
-   "xfp_last3": 7.7,
-   "xfp_rise": -0.5,
+   "xfp_last3": 9.4,
+   "xfp_rise": 1.5,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "DEN",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 8.8,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "TEN",
@@ -2719,7 +2361,7 @@
      "opp": "ARI",
      "home": 0,
      "date": "2027-01-03",
-     "pts": 9.4,
+     "pts": 9.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2729,7 +2371,7 @@
      "opp": "KC",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 8.5,
+     "pts": 8.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -2741,26 +2383,16 @@
    "pos": "TE",
    "team": "SEA",
    "owned": 11.2,
-   "xfp_last3": 8.8,
-   "xfp_rise": 1.3,
+   "xfp_last3": 7.6,
+   "xfp_rise": -0.1,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "PHI",
-     "home": 0,
-     "date": "2026-12-19",
-     "pts": 7.8,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "LA",
      "home": 1,
      "date": "2026-12-25",
-     "pts": 7.8,
+     "pts": 7.9,
      "tag": null,
      "played": false,
      "actual": null
@@ -2780,7 +2412,7 @@
      "opp": "LA",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 7.6,
+     "pts": 7.8,
      "tag": null,
      "played": false,
      "actual": null
@@ -2792,26 +2424,16 @@
    "pos": "TE",
    "team": "TEN",
    "owned": 3.6,
-   "xfp_last3": 8.3,
-   "xfp_rise": 2.7,
+   "xfp_last3": 11.9,
+   "xfp_rise": 6.2,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "IND",
-     "home": 1,
-     "date": "2026-12-20",
-     "pts": 7.4,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "LV",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 7.6,
+     "pts": 8.5,
      "tag": null,
      "played": false,
      "actual": null
@@ -2821,7 +2443,7 @@
      "opp": "PIT",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 7.0,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2831,7 +2453,7 @@
      "opp": "HOU",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 6.9,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2843,26 +2465,16 @@
    "pos": "TE",
    "team": "NYJ",
    "owned": 5.8,
-   "xfp_last3": 5.2,
-   "xfp_rise": -1.7,
+   "xfp_last3": 6.7,
+   "xfp_rise": 0.2,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "ARI",
-     "home": 0,
-     "date": "2026-12-20",
-     "pts": 8.2,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "NE",
      "home": 1,
      "date": "2026-12-27",
-     "pts": 7.5,
+     "pts": 7.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2872,7 +2484,7 @@
      "opp": "MIN",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 7.2,
+     "pts": 7.4,
      "tag": null,
      "played": false,
      "actual": null
@@ -2882,7 +2494,7 @@
      "opp": "BUF",
      "home": 0,
      "date": "2027-01-10",
-     "pts": 7.4,
+     "pts": 7.6,
      "tag": null,
      "played": false,
      "actual": null
@@ -2894,26 +2506,16 @@
    "pos": "TE",
    "team": "NE",
    "owned": 2.3,
-   "xfp_last3": 4.9,
-   "xfp_rise": -1.3,
+   "xfp_last3": 7.4,
+   "xfp_rise": 1.7,
    "injury": null,
    "weeks": [
-    {
-     "kind": "game",
-     "opp": "KC",
-     "home": 0,
-     "date": "2026-12-21",
-     "pts": 7.1,
-     "tag": null,
-     "played": false,
-     "actual": null
-    },
     {
      "kind": "game",
      "opp": "NYJ",
      "home": 0,
      "date": "2026-12-27",
-     "pts": 7.7,
+     "pts": 8.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2923,7 +2525,7 @@
      "opp": "DEN",
      "home": 1,
      "date": "2027-01-03",
-     "pts": 7.5,
+     "pts": 8.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2933,7 +2535,7 @@
      "opp": "MIA",
      "home": 1,
      "date": "2027-01-10",
-     "pts": 7.7,
+     "pts": 8.7,
      "tag": null,
      "played": false,
      "actual": null
@@ -2946,25 +2548,12 @@
    "player": "Emmett Johnson",
    "team": "KC",
    "rb1": "Kenneth Walker III",
-   "idx": 123.3,
-   "car": 18.7,
-   "ppr": 16.7,
-   "now": 2.5,
-   "bcs": 0.903,
+   "idx": 125.4,
+   "car": 19.1,
+   "ppr": 17.0,
+   "now": 2.6,
+   "bcs": 0.914,
    "ros": 90.8,
-   "active": true,
-   "status": "Active"
-  },
-  {
-   "player": "Kyle Monangai",
-   "team": "CHI",
-   "rb1": "D'Andre Swift",
-   "idx": 117.0,
-   "car": 17.8,
-   "ppr": 16.0,
-   "now": 11.2,
-   "bcs": 0.672,
-   "ros": 76.9,
    "active": true,
    "status": "Active"
   },
@@ -2972,12 +2561,38 @@
    "player": "Kyren Williams",
    "team": "LA",
    "rb1": "Blake Corum",
-   "idx": 116.5,
-   "car": 17.7,
-   "ppr": 15.9,
-   "now": 13.1,
-   "bcs": 0.89,
+   "idx": 117.3,
+   "car": 17.9,
+   "ppr": 16.1,
+   "now": 12.7,
+   "bcs": 0.893,
    "ros": 98.4,
+   "active": true,
+   "status": "Active"
+  },
+  {
+   "player": "Kyle Monangai",
+   "team": "CHI",
+   "rb1": "D'Andre Swift",
+   "idx": 115.5,
+   "car": 17.6,
+   "ppr": 15.9,
+   "now": 11.2,
+   "bcs": 0.693,
+   "ros": 76.9,
+   "active": true,
+   "status": "Active"
+  },
+  {
+   "player": "Breece Hall",
+   "team": "NYJ",
+   "rb1": "Braelon Allen",
+   "idx": 110.2,
+   "car": 16.8,
+   "ppr": 15.3,
+   "now": 14.0,
+   "bcs": 0.898,
+   "ros": 96.0,
    "active": true,
    "status": "Active"
   },
@@ -2985,7 +2600,7 @@
    "player": "Kaelon Black",
    "team": "SF",
    "rb1": "Christian McCaffrey",
-   "idx": 110.5,
+   "idx": 109.9,
    "car": 16.8,
    "ppr": 15.2,
    "now": 7.9,
@@ -2998,25 +2613,25 @@
    "player": "Jordan Mason",
    "team": "MIN",
    "rb1": "Aaron Jones",
-   "idx": 108.1,
-   "car": 16.4,
-   "ppr": 15.0,
-   "now": 12.8,
-   "bcs": 0.916,
+   "idx": 105.4,
+   "car": 16.1,
+   "ppr": 14.7,
+   "now": 12.4,
+   "bcs": 0.921,
    "ros": 66.6,
    "active": true,
    "status": "Active"
   },
   {
-   "player": "Breece Hall",
-   "team": "NYJ",
-   "rb1": "Braelon Allen",
-   "idx": 106.8,
-   "car": 16.2,
-   "ppr": 14.8,
-   "now": 14.2,
-   "bcs": 0.888,
-   "ros": 96.0,
+   "player": "Mike Washington Jr.",
+   "team": "LV",
+   "rb1": "Ashton Jeanty",
+   "idx": 102.9,
+   "car": 15.7,
+   "ppr": 14.4,
+   "now": 8.3,
+   "bcs": 0.951,
+   "ros": 25.0,
    "active": true,
    "status": "Active"
   },
@@ -3024,11 +2639,11 @@
    "player": "Seth McGowan",
    "team": "IND",
    "rb1": "Jonathan Taylor",
-   "idx": 103.9,
-   "car": 15.8,
-   "ppr": 14.5,
-   "now": 5.4,
-   "bcs": 0.841,
+   "idx": 102.8,
+   "car": 15.7,
+   "ppr": 14.4,
+   "now": 5.3,
+   "bcs": 0.849,
    "ros": null,
    "active": true,
    "status": "Active"
@@ -3037,8 +2652,8 @@
    "player": "Kenny Gainwell",
    "team": "TB",
    "rb1": "Bucky Irving",
-   "idx": 103.5,
-   "car": 15.7,
+   "idx": 102.3,
+   "car": 15.6,
    "ppr": 14.4,
    "now": 5.0,
    "bcs": 0.779,
@@ -3050,51 +2665,12 @@
    "player": "Justice Hill",
    "team": "BAL",
    "rb1": "Derrick Henry",
-   "idx": 102.5,
-   "car": 15.6,
+   "idx": 101.5,
+   "car": 15.5,
    "ppr": 14.3,
-   "now": 4.1,
-   "bcs": 0.9,
+   "now": 4.4,
+   "bcs": 0.91,
    "ros": 30.2,
-   "active": true,
-   "status": "Active"
-  },
-  {
-   "player": "Mike Washington Jr.",
-   "team": "LV",
-   "rb1": "Ashton Jeanty",
-   "idx": 101.3,
-   "car": 15.4,
-   "ppr": 14.2,
-   "now": 8.0,
-   "bcs": 0.946,
-   "ros": 25.0,
-   "active": true,
-   "status": "Active"
-  },
-  {
-   "player": "David Montgomery",
-   "team": "HOU",
-   "rb1": "Woody Marks",
-   "idx": 95.7,
-   "car": 14.5,
-   "ppr": 13.5,
-   "now": 11.0,
-   "bcs": 0.692,
-   "ros": 87.7,
-   "active": false,
-   "status": "Injured reserve"
-  },
-  {
-   "player": "J.K. Dobbins",
-   "team": "DEN",
-   "rb1": "Jonah Coleman",
-   "idx": 94.6,
-   "car": 14.4,
-   "ppr": 13.4,
-   "now": 7.1,
-   "bcs": 0.545,
-   "ros": null,
    "active": true,
    "status": "Active"
   },
@@ -3102,47 +2678,86 @@
    "player": "Brian Robinson",
    "team": "ATL",
    "rb1": "Bijan Robinson",
-   "idx": 94.4,
-   "car": 14.3,
-   "ppr": 13.4,
-   "now": 7.6,
-   "bcs": 0.828,
+   "idx": 98.4,
+   "car": 15.0,
+   "ppr": 13.9,
+   "now": 7.8,
+   "bcs": 0.853,
    "ros": null,
-   "active": false,
-   "status": "Injured reserve"
+   "active": true,
+   "status": "Active"
   },
   {
    "player": "Ray Davis",
    "team": "BUF",
    "rb1": "James Cook",
-   "idx": 94.2,
+   "idx": 93.9,
    "car": 14.3,
    "ppr": 13.4,
-   "now": 2.1,
-   "bcs": 0.647,
+   "now": 1.9,
+   "bcs": 0.657,
    "ros": 3.2,
    "active": true,
    "status": "Active"
   },
   {
-   "player": "Sione Vaki",
-   "team": "DET",
-   "rb1": "Jahmyr Gibbs",
-   "idx": 92.1,
+   "player": "J.K. Dobbins",
+   "team": "DEN",
+   "rb1": "Jonah Coleman",
+   "idx": 91.6,
    "car": 14.0,
    "ppr": 13.1,
-   "now": 4.0,
-   "bcs": 0.963,
-   "ros": 2.4,
+   "now": 7.0,
+   "bcs": 0.5,
+   "ros": null,
+   "active": true,
+   "status": "Active"
+  },
+  {
+   "player": "Rico Dowdle",
+   "team": "PIT",
+   "rb1": "Jaylen Warren",
+   "idx": 91.0,
+   "car": 13.9,
+   "ppr": 13.0,
+   "now": 7.5,
+   "bcs": 0.845,
+   "ros": 71.6,
+   "active": true,
+   "status": "Active"
+  },
+  {
+   "player": "Zach Charbonnet",
+   "team": "SEA",
+   "rb1": "Emanuel Wilson",
+   "idx": 90.8,
+   "car": 13.9,
+   "ppr": 13.0,
+   "now": 17.0,
+   "bcs": 0.427,
+   "ros": 84.0,
+   "active": true,
+   "status": "Active"
+  },
+  {
+   "player": "David Montgomery",
+   "team": "HOU",
+   "rb1": "Woody Marks",
+   "idx": 90.3,
+   "car": 13.8,
+   "ppr": 13.0,
+   "now": 10.6,
+   "bcs": 0.661,
+   "ros": 87.7,
    "active": false,
-   "status": "Out (Concussion)"
+   "status": "Injured reserve"
   }
  ],
  "experts": {
   "available": false,
   "snapshot_week": 12,
   "date": "2026-12-01",
-  "week": 15,
+  "week": 16,
   "model_higher": [],
   "experts_higher": []
  }

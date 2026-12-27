@@ -32,7 +32,7 @@ const S = {
   startWk: load('sl.startWk', null), // week number the imported lineup is for
   league: load('sl.league', null),  // {id,team,season} linked ESPN fantasy team
   synced: load('sl.synced', {players:[], defs:[]}), // follows that came from that team, so dropped players can be removed
-  match: null,      // this week's fantasy matchup, from readLeague()
+  match: load('sl.league', null) ? load('sl.match', null) : null, // this week's fantasy matchup, from readLeague()
   matchErr: '',
   allEvents: [], nflWeek: null, // every game this week, followed or not
   fmt: load('sl.fmt', '1'),          // points per catch: '1' PPR, '0.5' half, '0' standard
@@ -1235,27 +1235,57 @@ function renderTeam(totals, replay) {
     <p class="hint">Estimated from the play-by-play with ${esc(fmtName)} scoring.</p>${leagueNote}`);
 }
 // ---------- fantasy matchup from a linked ESPN league ----------
-// The league and team ids are typed or linked in by the reader and stay in this browser. ESPN answers for
-// leagues that are viewable by the public; for a private league it answers only if the browser sends an ESPN sign-in.
+// The league and team ids are typed or linked in by the reader and stay in this browser. ESPN answers this page
+// directly for leagues that are viewable by the public. For a private league, a bookmark clicked on ESPN's own site
+// opens Sideline and hands over the same data (see bridgeCode), so the ESPN sign-in never leaves ESPN's page.
 const LEAGUE_API = 'https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/';
 const SLOTS = {0:'QB', 1:'TQB', 2:'RB', 3:'FLEX', 4:'WR', 5:'FLEX', 6:'TE', 7:'OP', 16:'D/ST', 17:'K', 23:'FLEX'};
 const SLOT_SORT = [0, 1, 2, 4, 6, 3, 5, 23, 7, 16, 17];
 const BENCH = new Set([20, 21]);
 const POS = {1:'QB', 2:'RB', 3:'WR', 4:'TE', 5:'K', 16:'D/ST'};
-// How far a player's points land from ESPN's projection, as variance = a + b * projection.
-// Fitted on nine weeks of the 2026 season (about 2,150 player games, PPR).
-const SPREAD = {QB:[58, 2.1], RB:[0, 4.7], WR:[0, 5.7], TE:[2.7, 4.9], K:[2.3, 2.8], 'D/ST':[18.7, 2.9]};
 let leagueMeta = null, leagueAt = 0, leagueBusy = null, syncKey = '';
 
-async function leagueJSON(views, filter) {
-  const L = S.league, url = `${LEAGUE_API}${L.season}/segments/0/leagues/${L.id}?` + views.map(v => 'view=' + v).join('&');
-  const r = await fetch(url, {credentials:'include', cache:'no-store', headers:filter ? {'x-fantasy-filter':JSON.stringify(filter)} : {}});
-  if (r.status === 401 || r.status === 403) throw new Error('private');
-  if (!r.ok) throw new Error(r.status === 404 ? 'missing' : String(r.status));
-  return r.json();
+const ESPN_ORIGIN = 'https://fantasy.espn.com';
+const LEAGUE_ASK = {
+  meta: {views:['mTeam', 'mSettings', 'mStatus']},
+  live: {views:['mMatchupScore', 'mLiveScoring'], filter:{schedule:{filterCurrentMatchupPeriod:{value:true}}}},
+};
+const askUrl = kind => `${LEAGUE_API}${S.league.season}/segments/0/leagues/${S.league.id}?` + LEAGUE_ASK[kind].views.map(v => 'view=' + v).join('&');
+const askHeaders = kind => LEAGUE_ASK[kind].filter ? {'x-fantasy-filter':JSON.stringify(LEAGUE_ASK[kind].filter)} : {};
+// Asks the ESPN tab that opened this one. Null if there is none, or it has moved on and stopped answering.
+let bridgeId = 0;
+function askBridge(kind) {
+  const src = window.opener;
+  if (!src || src.closed) return Promise.resolve(null);
+  return new Promise(done => {
+    const n = ++bridgeId;
+    const end = v => { removeEventListener('message', hear); clearTimeout(t); done(v); };
+    const hear = e => { if (e.origin === ESPN_ORIGIN && e.source === src && e.data?.sideline === n) end(e.data); };
+    const t = setTimeout(end, 8e3, null);
+    addEventListener('message', hear);
+    src.postMessage({sidelineAsk:kind, league:S.league.id, n}, ESPN_ORIGIN);
+  });
+}
+async function leagueJSON(kind) {
+  const b = await askBridge(kind);
+  S.bridged = !!b;
+  let status, data;
+  if (b) ({status, data} = b);
+  else { const res = await fetch(askUrl(kind), {credentials:'include', cache:'no-store', headers:askHeaders(kind)}); status = res.status; if (res.ok) data = await res.json(); }
+  if (status === 401 || status === 403) throw new Error(b ? 'signin' : 'private');
+  if (!data) throw new Error(status === 404 ? 'missing' : String(status));
+  return data;
+}
+// The bookmark: runs on fantasy.espn.com, opens Sideline and answers its two questions about this one league.
+function bridgeCode() {
+  const L = S.league, asks = Object.fromEntries(Object.keys(LEAGUE_ASK).map(k => [k, [askUrl(k), askHeaders(k)]]));
+  const page = `${ESPN_ORIGIN}/football/team?leagueId=${L.id}&teamId=${L.team}&seasonId=${L.season}`;
+  const code = `(()=>{const o=${JSON.stringify(location.origin)},a=${JSON.stringify(asks)};if(location.origin!==${JSON.stringify(ESPN_ORIGIN)}){location.href=${JSON.stringify(page)};return}if(!window.sidelineOn){window.sidelineOn=1;addEventListener('message',async e=>{const d=e.data||{},q=a[d.sidelineAsk];if(e.origin!==o||!q||d.league!==${JSON.stringify(L.id)})return;let m={sideline:d.n,status:0};try{const r=await fetch(q[0],{credentials:'include',cache:'no-store',headers:q[1]});m.status=r.status;if(r.ok)m.data=await r.json()}catch{}e.source.postMessage(m,o)})}window.open(${JSON.stringify(location.origin + location.pathname)},'sideline')})()`;
+  return 'javascript:' + encodeURIComponent(code);
 }
 const LEAGUE_ERR = {
-  private: 'This ESPN league is private, so ESPN won\'t share its scores with this page. Your league manager can change that in ESPN under League Settings > Basic Settings > Make League Viewable to Public.',
+  private: 'Your ESPN league is private, so its scores come through your ESPN tab. Open ESPN on a computer and click your Sideline bookmark. To set up the bookmark, open Following.',
+  signin: 'ESPN says you\'re signed out. Sign in on ESPN, then click your Sideline bookmark again.',
   missing: 'ESPN has no league with that number this season.',
   team: 'That team isn\'t in this league. Paste the address of your own team page.',
   bye: 'Your fantasy team has no matchup this week.',
@@ -1273,54 +1303,53 @@ function gameLeft(teamId, week) {
 function readSide(side, week) {
   const rows = (side.rosterForCurrentScoringPeriod?.entries || []).map(e => {
     const p = e.playerPoolEntry.player, st = src => p.stats?.find(x => x.statSourceId === src && x.scoringPeriodId === week)?.appliedTotal;
-    return {id:String(p.id), name:p.fullName, team:String(p.proTeamId), pos:POS[p.defaultPositionId] || '', slotId:e.lineupSlotId, slot:SLOTS[e.lineupSlotId] || '', proj:st(1) ?? 0, pts:e.playerPoolEntry.appliedStatTotal ?? st(0) ?? 0};
+    return {id:String(p.id), name:p.fullName, team:String(p.proTeamId), pos:POS[p.defaultPositionId] || '', slotId:e.lineupSlotId, slot:SLOTS[e.lineupSlotId] || '', proj:st(1) ?? 0, ceil:p.stats?.find(x => x.statSourceId === 1 && x.scoringPeriodId === week)?.appliedTotalCeiling ?? null, out:p.injuryStatus === 'OUT', pts:e.playerPoolEntry.appliedStatTotal ?? st(0) ?? 0};
   });
   const rank = x => { const i = SLOT_SORT.indexOf(x.slotId); return i < 0 ? 99 : i; };
   const starters = rows.filter(x => !BENCH.has(x.slotId)).sort((a, b) => rank(a) - rank(b));
-  return {team:side.teamId, score:side.totalPointsLive ?? side.totalPoints ?? 0, projLive:side.totalProjectedPointsLive ?? side.totalProjectedPoints ?? null, starters, roster:rows};
+  return {team:side.teamId, weekScore:side.pointsByScoringPeriod?.[week] ?? null, score:side.totalPointsLive ?? side.totalPoints ?? 0, projLive:side.totalProjectedPointsLive ?? side.totalProjectedPoints ?? null, starters, roster:rows};
 }
 async function readLeague() {
   if (!S.league) return;
   if (!leagueMeta) {
-    const j = await leagueJSON(['mTeam', 'mSettings', 'mStatus']);
+    const j = await leagueJSON('meta');
     if (!j.teams?.some(t => t.id === S.league.team)) throw new Error('team');
     const catchPts = j.settings.scoringSettings.scoringItems.find(x => x.statId === 53)?.points ?? 0;
     leagueMeta = {names:Object.fromEntries(j.teams.map(t => [t.id, (t.name || t.abbrev || 'Team ' + t.id).trim()])), periods:j.settings.scheduleSettings.matchupPeriods || {}, at:Date.now()};
     if (S.league.fresh) { delete S.league.fresh; save('sl.league', S.league); S.fmt = ['1', '0.5', '0'].find(f => +f === catchPts) || S.fmt; $('fmt').value = S.fmt; save('sl.fmt', S.fmt); }
   }
-  const j = await leagueJSON(['mMatchupScore', 'mLiveScoring'], {schedule:{filterCurrentMatchupPeriod:{value:true}}});
+  const j = await leagueJSON('live');
   const m = j.schedule?.find(x => x.home?.teamId === S.league.team || x.away?.teamId === S.league.team);
   if (!m?.home || !m.away) throw new Error('bye');
   const week = j.scoringPeriodId, home = readSide(m.home, week), away = readSide(m.away, week);
   const [me, opp] = home.team === S.league.team ? [home, away] : [away, home];
   me.name = leagueMeta.names[me.team]; opp.name = leagueMeta.names[opp.team];
-  S.match = {week, me, opp, winner:m.winner, weeksAfter:(leagueMeta.periods[m.matchupPeriodId] || []).filter(w => w > week).length, weeks:(leagueMeta.periods[m.matchupPeriodId] || [week]).length};
+  S.match = {week, me, opp, at:Date.now(), weeks:(leagueMeta.periods[m.matchupPeriodId] || [week]).length};
+  save('sl.match', S.match);
   await syncRoster(me, week);
 }
-// Win chance: each side's expected final score, with the spread of every player who hasn't finished.
+// Win chance, worked out the way ESPN's FantasyCast page does: a bell curve around the difference in projected
+// totals, as wide as the gap between each side's ceiling and projection for the players who still have time left.
 function winChance(M) {
   const side = t => {
-    let rest = 0, v = 0, left = 0;
+    let rest = 0, gap = 0, left = 0;
     for (const x of t.starters) {
       const f = gameLeft(x.team, M.week); if (!f) continue;
-      left++; rest += x.proj * f;
-      const [a, b] = SPREAD[x.pos] || SPREAD.WR;
-      if (x.proj > 0) v += (a + b * x.proj) * f;
+      left++; if (x.out) continue;
+      rest += x.proj * f; gap += ((x.ceil || x.proj * 1.5) - x.proj) * f;
     }
-    // In a matchup that spans several weeks, ESPN's projection may cover only this one, so add up what's left instead.
-    return {final:M.weeks > 1 || t.projLive == null ? t.score + rest : t.projLive, v, left};
+    return {final:t.projLive ?? t.score + rest, gap, left};
   };
-  const a = side(M.me), b = side(M.opp);
-  const total = t => t.starters.reduce((n, x) => n + (SPREAD[x.pos] || SPREAD.WR)[0] + (SPREAD[x.pos] || SPREAD.WR)[1] * x.proj, 0);
-  const v = a.v + b.v + M.weeksAfter * (total(M.me) + total(M.opp));
+  const a = side(M.me), b = side(M.opp), sd = Math.sqrt((a.gap ** 2 + b.gap ** 2) / 2);
   let p;
-  if (!v) p = M.me.score === M.opp.score ? .5 : M.me.score > M.opp.score ? 1 : 0;
+  if (!sd) p = a.final === b.final ? .5 : a.final > b.final ? 1 : 0;
   else {
-    const z = (a.final - b.final) / Math.sqrt(v), t = 1 / (1 + .2316419 * Math.abs(z));
+    const z = (a.final - b.final) / sd, t = 1 / (1 + .2316419 * Math.abs(z));
     const tail = Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI) * t * (.31938153 + t * (-.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
-    p = Math.min(.99, Math.max(.01, z > 0 ? 1 - tail : tail));
+    p = z > 0 ? 1 - tail : tail;
   }
-  return {p, done:!v, me:a, opp:b};
+  const done = !a.left && !b.left;
+  return {p:done ? p : Math.min(.99, Math.max(.01, p)), done, me:a, opp:b};
 }
 // Follow the ESPN roster and copy its starting lineup. Players dropped in ESPN stop being followed; other follows stay.
 async function syncRoster(me, week) {
@@ -1339,7 +1368,7 @@ async function syncRoster(me, week) {
   persist(); syncKey = key;
   setTimeout(() => refresh(true));   // pull the games of any newly followed player
 }
-const leagueWait = live => S.matchErr && S.match === null && Object.values(LEAGUE_ERR).includes(S.matchErr) ? 290e3 : live || S.matchErr ? 9e3 : 290e3;
+const leagueWait = live => !window.opener && Object.values(LEAGUE_ERR).includes(S.matchErr) ? 290e3 : live || S.matchErr ? 9e3 : 290e3;
 // Called after each scoreboard check; asks ESPN for the matchup every 10 seconds during games, every 5 minutes otherwise.
 function pollLeague(force) {
   if (!S.league || leagueBusy) return leagueBusy;
@@ -1349,7 +1378,7 @@ function pollLeague(force) {
   const L = S.league;
   leagueBusy = readLeague().then(() => { S.matchErr = ''; }, e => {
     if (L !== S.league) return;
-    if (LEAGUE_ERR[e.message]) { S.match = null; S.matchErr = LEAGUE_ERR[e.message]; }
+    if (LEAGUE_ERR[e.message]) { if (!['private', 'signin'].includes(e.message)) S.match = null; S.matchErr = LEAGUE_ERR[e.message]; }
     else S.matchErr = 'Could not reach your ESPN league. Retrying.';
   }).then(() => { leagueBusy = null; if (L !== S.league) { leagueAt = 0; if (S.league) return pollLeague(true); } render(); });
   return leagueBusy;
@@ -1369,21 +1398,21 @@ function renderMatch() {
   const w = winChance(M), pct = Math.round(w.p * 100);
   const result = M.me.score === M.opp.score ? 'Tied' : M.me.score > M.opp.score ? 'You won' : 'You lost';
   const cols = '<li class="cols" aria-hidden="true"><span></span><span></span><span></span><span class="proj">Proj</span><span class="pt">Points</span></li>';
-  const side = (t, x, cls) => `<div class="mside ${cls}"><b class="mname">${esc(t.name)}</b><span class="ttot">${esc(score(t.score))}</span><span class="hint">${x.left ? `Projected ${esc(x.final.toFixed(1))}, ${x.left} left` : 'All players done'}</span></div>`;
+  const side = (t, x, cls) => `<div class="mside ${cls}"><b class="mname">${esc(t.name)}</b><span class="ttot">${esc(score(t.score))}</span><span class="hint">${x.left ? `Projected ${esc(x.final.toFixed(1))}, ${x.left} left` : 'All players done'}${M.weeks > 1 && t.weekScore != null ? `<br>${esc(score(t.weekScore))} this week` : ''}</span></div>`;
   put('team', `<h2>Fantasy matchup, week ${esc(M.week)}</h2>
     <div class="mscore">${side(M.me, w.me, '')}${side(M.opp, w.opp, 'opp')}</div>
     <div class="mprob"><div class="mbar" role="img" aria-label="Win chance ${pct}%"><i style="width:${pct}%"></i></div><p><b>${w.done ? result : pct + '% chance to win'}</b>${w.done ? '' : `<span>${100 - pct}%</span>`}</p></div>
-    ${S.matchErr ? `<p class="hint">${esc(S.matchErr)}</p>` : ''}
+    ${S.matchErr ? `<p class="hint mstale">Last updated ${esc(new Date(M.at).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}))}. ${esc(S.matchErr)}</p>` : ''}
     <ol class="tlist">${cols}${matchRows(M.me, M.week)}</ol>
     <details id="oppd"${S.oppOpen ? ' open' : ''}><summary>${esc(M.opp.name)}'s starters</summary><ol class="tlist">${cols}${matchRows(M.opp, M.week)}</ol></details>
-    <p class="hint">Scores and projections come from ESPN. The win chance is Sideline's estimate, based on those projections and who is left to play.${M.weeks > 1 ? ' This matchup lasts ' + esc(M.weeks) + ' weeks.' : ''}</p>`);
+    <p class="hint">Scores and projections come from ESPN. The win chance follows the method on ESPN's FantasyCast page.${M.weeks > 1 ? ' This matchup lasts ' + esc(M.weeks) + ' weeks.' : ''}</p>`);
 }
 $('team').addEventListener('toggle', e => { if (e.target.id === 'oppd') S.oppOpen = e.target.open; }, true);
 $('team').addEventListener('error', e => { if (e.target.matches?.('img.face') && e.target.src !== NO_FACE) e.target.src = NO_FACE; }, true);
 function renderLeague() {
   const M = S.match;
   put('leaguebox', S.league
-    ? `<p>${M ? `Linked to <b>${esc(M.me.name)}</b>. Your roster and starters update from ESPN.` : esc(S.matchErr || 'Connecting to ESPN.')}</p><button type="button" data-unlink>Unlink</button>`
+    ? `<p>${M && !S.matchErr ? `Linked to <b>${esc(M.me.name)}</b>. Your roster and starters update from ESPN.` : esc(S.matchErr || 'Connecting to ESPN.')}</p>${S.bridged || S.matchErr === LEAGUE_ERR.private || S.matchErr === LEAGUE_ERR.signin ? `<p class="hint">On a computer, drag this button to your bookmarks bar. Then open your league on ESPN and click the bookmark. Scores stay live while that ESPN tab stays open.</p><a class="bm" href="${esc(bridgeCode())}" data-bm>Sideline live</a> ` : ''}<button type="button" data-unlink>Unlink</button>`
     : `<p class="hint">Shows your matchup and keeps your roster and starters up to date. Open your team on ESPN and copy its address.</p><div class="lgo"><input id="lgurl" type="url" inputmode="url" autocomplete="off" placeholder="https://fantasy.espn.com/football/team?leagueId=..." aria-label="ESPN team address"><button type="button" data-link>Link</button></div><p class="hint" id="lgmsg" role="status"></p>`);
 }
 function linkLeague(text) {
@@ -1391,13 +1420,14 @@ function linkLeague(text) {
   if (!id || !team) return false;
   const now = new Date();
   S.league = {id:id[1], team:+team[1], season:yr ? +yr[1] : now.getFullYear() - (now.getMonth() < 6 ? 1 : 0), fresh:true};
-  save('sl.league', S.league); S.match = null; S.matchErr = ''; leagueMeta = null; syncKey = '';
+  save('sl.league', S.league); save('sl.match', null); S.match = null; S.matchErr = ''; leagueMeta = null; syncKey = '';
   pollLeague(true); render();
   return true;
 }
 $('leaguebox').addEventListener('click', e => {
+  if (e.target.closest('[data-bm]')) e.preventDefault();
   if (e.target.closest('[data-link]') && !linkLeague($('lgurl').value)) $('lgmsg').textContent = 'That address has no league and team number. Open your own team page on ESPN and copy its full address.';
-  if (e.target.closest('[data-unlink]')) { S.league = null; S.match = null; S.matchErr = ''; leagueMeta = null; syncKey = ''; S.synced = {players:[], defs:[]}; save('sl.league', null); save('sl.synced', S.synced); render(); }
+  if (e.target.closest('[data-unlink]')) { S.league = null; S.match = null; S.matchErr = ''; leagueMeta = null; syncKey = ''; S.synced = {players:[], defs:[]}; save('sl.league', null); save('sl.match', null); save('sl.synced', S.synced); render(); }
 });
 // ---------- fantasy defense (D/ST), ESPN standard scoring ----------
 // Sack 1, interception 2, fumble recovery 2, defensive or return TD 6, safety 2, blocked kick 2,

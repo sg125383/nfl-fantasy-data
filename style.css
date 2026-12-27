@@ -109,6 +109,8 @@ h2{font:700 22px/1.2 var(--head);letter-spacing:.005em}
 .mprob{padding-bottom:14px}
 .mprob p{display:flex;justify-content:space-between;font-size:14px;margin-top:6px;font-variant-numeric:tabular-nums}
 .mprob span{color:var(--mute)}
+#leaguebox .bm{display:inline-block;background:var(--redbg);color:#fff;border-radius:8px;padding:10px 16px;font-weight:600;text-decoration:none;margin-top:8px;cursor:grab}
+.mstale{padding-bottom:12px}
 #oppd{border-top:1px solid var(--line);padding:6px 0}
 #oppd summary{font-weight:600;font-size:14px;min-height:36px;line-height:36px;cursor:pointer}
 #leaguebox{font-size:14px}

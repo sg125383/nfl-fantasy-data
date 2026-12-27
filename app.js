@@ -14,6 +14,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '';
 // Team logo that swaps to ESPN's dark-background version in the dark theme.
 const logoImg = (cls, url) => { const u = safeUrl(url), d = u.replace('/nfl/500/', '/nfl/500-dark/'); return `<picture>${d !== u ? `<source media="(prefers-color-scheme:dark)" srcset="${esc(d)}">` : ''}<img class="${cls}" alt="" src="${esc(u)}"></picture>`; };
+// A player's picture, or a plain silhouette when ESPN has none or it fails to load.
+const NO_FACE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><g fill="#8b968f"><circle cx="24" cy="18" r="9"/><path d="M6 48c0-11 8-18 18-18s18 7 18 18z"/></g></svg>');
+const faceUrl = p => safeUrl(p?.face) || NO_FACE;
+addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && i.matches('.av:not(.team),.face:not(.def)') && i.src !== NO_FACE) i.src = NO_FACE; }, true);
 // Only touch the page when the content changed, so the 3-second refresh doesn't stutter a moving play.
 const put = (id, html) => { const e = $(id); if (e._html !== html) { e._html = html; e.innerHTML = html; } };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
@@ -41,30 +45,30 @@ $('fmt').value = S.fmt;
 
 // ---------- team + roster index for search ----------
 const TEAM_IDS = [...Array(30)].map((_, i) => String(i + 1)).concat(['33', '34']);
-let teamList = [], rosterIdx = null, rosterLoading = null;
+let teamList = [], squadIdx = [], rosterIdx = null,   // squadIdx: practice squads, only to look up players called up for a game
+    rosterLoading = null;
 // ESPN's /teams list blocks browser requests, but each team's roster is open, so one pass builds both lists.
 async function loadIndex() {
   if (rosterIdx) return;
   if (rosterLoading) return rosterLoading;
   rosterLoading = (async () => {
     const cached = load('sl.index', null);
-    if (cached && cached.v === 2 && Date.now() - cached.t < 12 * 3600e3 && cached.teams?.length) { teamList = cached.teams; rosterIdx = cached.list; return; }
-    const teams = [], out = [];
+    if (cached && cached.v === 3 && Date.now() - cached.t < 12 * 3600e3 && cached.teams?.length) { teamList = cached.teams; squadIdx = cached.squad || []; rosterIdx = cached.list; return; }
+    const teams = [], out = [], squad = [];
     await Promise.all(TEAM_IDS.map(async id => {
       try {
         const j = await getJSON(API + 'teams/' + id + '/roster');
         const t = {id:j.team.id, abbr:j.team.abbreviation, name:j.team.displayName, logo:j.team.logo || ''};
         teams.push(t);
         for (const g of j.athletes || []) {
-          if (g.position === 'practiceSquad') continue;
-          for (const a of g.items || []) out.push({id:a.id, name:a.displayName, first:a.firstName || '', last:a.lastName || '', pos:a.position?.abbreviation || '', teamId:t.id, teamAbbr:t.abbr, face:a.headshot?.href || '', num:a.jersey || ''});
+          for (const a of g.items || []) (g.position === 'practiceSquad' ? squad : out).push({id:a.id, name:a.displayName, first:a.firstName || '', last:a.lastName || '', pos:a.position?.abbreviation || '', teamId:t.id, teamAbbr:t.abbr, face:a.headshot?.href || '', num:a.jersey || ''});
         }
       } catch {}
     }));
     if (!teams.length) { rosterLoading = null; throw new Error('team rosters did not load'); }
     teams.sort((a, b) => a.name.localeCompare(b.name));
-    teamList = teams; rosterIdx = out;
-    if (teams.length === 32) save('sl.index', {v:2, t:Date.now(), teams, list:out});
+    teamList = teams; squadIdx = squad; rosterIdx = out;
+    if (teams.length === 32) save('sl.index', {v:3, t:Date.now(), teams, list:out, squad});
   })();
   return rosterLoading;
 }
@@ -84,7 +88,7 @@ async function search(q) {
   ul.innerHTML = teams.map(rowTeam).join('') + ppl.map(rowPlayer).join('') + (teams.length + ppl.length ? '' : '<li class="hint">No match.</li>');
 }
 const rowTeam = t => `<li><button data-add-team="${esc(t.id)}">${logoImg('logo', t.logo)}<span><b>${esc(t.name)}</b><br><small class="hint">Team · every play</small></span></button></li><li><button data-add-def="${esc(t.id)}">${logoImg('logo', t.logo)}<span><b>${esc(t.abbr)} D/ST</b><br><small class="hint">Fantasy defense · points only, not in the plays</small></span></button></li>`;
-const rowPlayer = p => `<li><button data-add-player="${esc(p.id)}"><img class="face" alt="" src="${esc(safeUrl(p.face))}"><span><b>${esc(p.name)}</b><br><small class="hint">${esc(p.pos)} · ${esc(p.teamAbbr)}</small></span></button></li>`;
+const rowPlayer = p => `<li><button data-add-player="${esc(p.id)}"><img class="face" alt="" src="${esc(faceUrl(p))}"><span><b>${esc(p.name)}</b><br><small class="hint">${esc(p.pos)} · ${esc(p.teamAbbr)}</small></span></button></li>`;
 
 let qTimer;
 $('q').addEventListener('input', e => { clearTimeout(qTimer); qTimer = setTimeout(() => search(e.target.value).catch(e => { $('results').innerHTML = '<li class="hint">Search failed: ' + esc(e.message) + '. Try again.</li>'; }), 200); });
@@ -172,9 +176,23 @@ function playPoints(pl, ppr) {
     if (seen.has(tok)) continue; seen.add(tok);
     const v = fantasy(pl, fake, ppr); if (!v) continue;
     const mine = S.players.find(p => (p.teamId === off || KICK.test(pl.text || '')) && tokIs(p, tok));
-    out.push({name:mine ? mine.name : fake.last, v, mine:!!mine, id:mine?.id});
+    out.push({tok, name:mine ? mine.name : fake.last, v, mine:!!mine, id:mine?.id});
   }
   return out;
+}
+// The roster entry behind a name in the play text, such as "J.Jefferson".
+const tokCache = {};
+function rosterFind(tok, teamId) {
+  if (!rosterIdx || !tok) return null;
+  const k = teamId + '|' + tok; if (k in tokCache) return tokCache[k];
+  const is = p => p.teamId === teamId && tokIs(p, tok);
+  return tokCache[k] = rosterIdx.find(is) || squadIdx.find(is) || null;
+}
+// Whose picture goes on a play: whoever earned the most points on it, else the first player named.
+function leadPlayer(pl, teamId, points) {
+  const toks = [...points].sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).map(x => x.tok).concat(playTokens(pl).map(x => x.tok));
+  for (const tok of toks) { const p = rosterFind(tok, teamId); if (p) return p; }
+  return null;
 }
 const ptsChips = list => list.map(x => `<span class="${x.mine ? 'mine' : ''}">${esc(x.name)} <b>${x.v > 0 ? '+' : ''}${esc(x.v.toFixed(1))}</b></span>`).join('');
 // Some plays come as scoring-summary text with full names instead of play-by-play.
@@ -393,7 +411,7 @@ function render() {
   put('favTeams', S.teams.map(t => `<li>${logoImg('logo', t.logo)}<span class="who"><b>${esc(t.name)}</b><small>Every play of their games</small></span>${rm('teams', t.id, t.name)}</li>`).join('') || '<li class="hint">None yet.</li>');
   const dst = defTotals();
   put('favDefs', S.defs.map(t => `<li>${logoImg('logo', t.logo)}<span class="who"><b>${esc(t.abbr)} D/ST</b><small>Points only, not in the plays</small></span>${dst[t.id] ? `<span class="pts">${esc(dst[t.id].pts.toFixed(1))}</span>` : ''}${rm('defs', t.id, t.name + ' defense')}</li>`).join('') || '<li class="hint">None yet. Search for a team and pick its D/ST.</li>');
-  put('favPlayers', S.players.map(p => { const on = S.starters.some(x => x.id === p.id); return `<li><img class="face" alt="" src="${esc(safeUrl(p.face))}"><span class="who"><b>${esc(p.name)}</b><small>${esc([p.pos, p.teamAbbr].filter(Boolean).join(', '))}</small></span>${p.id in totals ? `<span class="pts">${esc(totals[p.id].toFixed(1))}</span>` : ''}<button class="star" aria-pressed="${on}" aria-label="Starter: ${esc(p.name)}" title="${on ? 'In my starters' : 'Add to my starters'}" data-star="${esc(p.id)}">${on ? '★' : '☆'}</button>${rm('players', p.id, p.name)}</li>`; }).join('') || '<li class="hint">None yet.</li>');
+  put('favPlayers', S.players.map(p => { const on = S.starters.some(x => x.id === p.id); return `<li><img class="face" alt="" src="${esc(faceUrl(p))}"><span class="who"><b>${esc(p.name)}</b><small>${esc([p.pos, p.teamAbbr].filter(Boolean).join(', '))}</small></span>${p.id in totals ? `<span class="pts">${esc(totals[p.id].toFixed(1))}</span>` : ''}<button class="star" aria-pressed="${on}" aria-label="Starter: ${esc(p.name)}" title="${on ? 'In my starters' : 'Add to my starters'}" data-star="${esc(p.id)}">${on ? '★' : '☆'}</button>${rm('players', p.id, p.name)}</li>`; }).join('') || '<li class="hint">None yet.</li>');
   $('team').hidden = primeView();
   for (const b of $('views').children) b.dataset.v === S.view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   const pf = $('filters').querySelector('[data-f=players]'); pf.hidden = !S.players.length;
@@ -435,14 +453,15 @@ function render() {
   put('feed', shown.map(i => {
     const pl = i.pl, fresh = !S.first && !S.seen.has(pl.id);
     const star = i.pts.slice().sort((a, b) => Math.abs(b.v) - Math.abs(a.v))[0];
-    const who = star ? star.p.name : (i.off?.displayName || i.off?.abbreviation || '');
-    const pic = star ? `<img class="av" alt="" src="${esc(safeUrl(star.p.face))}">` : logoImg('av team', i.off?.logo || i.off?.logos?.[0]?.href);
+    const pp = playPoints(pl, +S.fmt), lead = star ? star.p : leadPlayer(pl, i.off?.id, pp);
+    const who = lead ? lead.name : (i.off?.displayName || i.off?.abbreviation || '');
+    const pic = lead ? `<img class="av" alt="" src="${esc(faceUrl(lead))}">` : logoImg('av team', i.off?.logo || i.off?.logos?.[0]?.href);
     let txt = esc((pl.text || '').replace(/^\s*(\([^)]*\)\s*)+/, ''));
     for (const h of i.hits) txt = txt.replace(new RegExp(('(?:' + nameRe(h.p) + '|' + fullRe(h.p) + ')').replace(/'/g, '(?:\'|&#39;)'), 'gi'), m => `<mark>${m}</mark>`);
     const hl = headline(pl);
     const fk = i.ev + ':' + pl.id;
     const watch = Field.ok(pl) ? `<button class="watch" data-watch="${esc(fk)}" aria-pressed="${Field.pinned() === fk}">Watch</button>` : '';
-    const pp = playPoints(pl, +S.fmt), pts = pp.length ? `<span class="pp" aria-label="Fantasy points">${ptsChips(pp)}</span>` : '';
+    const pts = pp.length ? `<span class="pp" aria-label="Fantasy points">${ptsChips(pp)}</span>` : '';
     return `<li class="play${fresh ? ' new' : ''}">${pic}<div><div class="hd"><span class="what${hl.td ? ' td' : ''}">${esc(hl.w)}</span><b>${esc(who)}</b><time>${esc(ago(i.t))}</time></div><p class="txt">${txt}</p><div class="when">Q${esc(pl.period?.number)} ${esc(pl.clock?.displayValue || '')}, ${esc(i.away.team.abbreviation)} ${esc(pl.awayScore ?? '')}–${esc(pl.homeScore ?? '')} ${esc(i.home.team.abbreviation)}</div>${pts || watch ? `<div class="ft">${pts}${watch}</div>` : ''}</div></li>`;
   }).join(''));
   for (const i of items) S.seen.add(i.pl.id);
@@ -545,13 +564,7 @@ const Field = (() => {
     });
     return total * 1000;
   }
-  const lastName = tok => (tok || '').replace(/^[^.]*\.\s?/, '');
-  const tokCache = {};
-  function rosterFind(tok, teamId) {
-    if (!rosterIdx || !tok) return null;
-    const k = teamId + '|' + tok; if (k in tokCache) return tokCache[k];
-    return tokCache[k] = rosterIdx.find(p => p.teamId === teamId && tokIs(p, tok)) || null;
-  }
+  const lastName = tok => /^[^.\s]*\./.test(tok || '') ? tok.replace(/^[^.\s]*\.\s?/, '') : (tok || '').split(/\s+/).slice(1).join(' ');   // "J.Smith" or "John Smith"
   const followed = (tok, teamId) => tok && S.players.some(p => p.teamId === teamId && tokIs(p, tok));
 
   // ---------- build one play as moving circles ----------
@@ -564,7 +577,8 @@ const Field = (() => {
     // drives left to right here, so flip the away team's plays end over end (it keeps left and right intact).
     const realDir = offC.homeAway === 'home' ? 1 : -1, dir = 1;
     const yl = realDir > 0 ? +pl.start.yardLine : 100 - +pl.start.yardLine, losX = 10 + yl;
-    const raw = playText(pl), t = raw.replace(/^\s*(\([^)]*\)\s*)+/, '');
+    const raw = playText(pl), t = raw.replace(/^\s*(\([^)]*\)\s*)*/, '').replace(new RegExp('^Direct snap to ' + NAME + '\\.\\s*'), '');
+    const full = SUMMARY.test(t) ? playTokens(pl).map(x => x.tok) : [];   // scoring summaries use full names: scorer first, then passer
     const type = pl.type.text, td = /touchdown/i.test(type) || /TOUCHDOWN/.test(t) && !/(intercepted|recovered) by/i.test(t);
     // The first "for N yards" is the play itself; statYardage can mix in penalties and fumble returns.
     const yardsIn = str => { const m = (str || '').match(/for (-?\d+) yards?|for (no gain)/i); return m ? (m[2] ? 0 : +m[1]) : null; };
@@ -675,8 +689,8 @@ const Field = (() => {
       const m = t.match(/pass (?:(short|deep)\s+)?(?:(left|middle|right)\b)?/i) || [];
       const deep = /deep/i.test(m[1] || ''), side = (m[2] || 'middle').toLowerCase();
       const inc = /incompletion/i.test(type) || /incomplete/i.test(t);
-      const passer = (t.match(new RegExp('^(' + NAME + ')\\s+pass', 'i')) || [])[1];
-      const rec = (t.match(new RegExp('(?:to|for)\\s+(' + NAME + ')')) || [])[1];
+      const passer = full[1] || (t.match(new RegExp('^(' + NAME + ')\\s+pass', 'i')) || [])[1];
+      const rec = full[0] || (t.match(new RegExp('(?:to|for)\\s+(' + NAME + ')')) || [])[1];
       const rPos = rosterFind(rec, offId)?.pos || '';
       // ESPN's yards after the catch pin down exactly how far downfield the ball was caught.
       const yac = !inc && typeof pl.yardsAfterCatch === 'number' ? pl.yardsAfterCatch : null;
@@ -697,7 +711,7 @@ const Field = (() => {
       const tFlight = Math.max(.35, dist(P(-7, 0), catchXY) / 21), tRoute = Math.max((deep ? 2.7 : cd < 1 ? 1.4 : 2.1) + tFlight, dist([R.x0, R.y0], catchXY) / 7.5);
       phases = [[SNAP, .5], [tThrow, tRoute - tFlight], [tCatch, tFlight], [1, inc ? .8 : Math.max(.6, runTime(dist(catchXY, endXY)))]];
       go(R, [tCatch, catchXY], [1, endXY]);
-      tag(QB, passer, offId); tag(R, rec, offId);
+      tag(QB, passer, offId); tag(R, rec, offId); QB.key = true;
       if (!fav) {
         if (!QB.hl) QB.label = '';   // the passer's name shows only when he's one of yours
         if (QB.hl && !R.hl) R.label = '';   // your QB's throw to someone else: no receiver name
@@ -722,7 +736,7 @@ const Field = (() => {
       const scr = /scrambles/i.test(t);
       const side = m?.[1]?.toLowerCase(), gap = m?.[2]?.toLowerCase();
       const hole = (side === 'right' ? -1 : 1) * (gap === 'end' ? 9 : gap === 'tackle' ? 4.5 : gap === 'guard' ? 2 : 0);
-      const rusher = (t.match(new RegExp('^(' + NAME + ')')) || [])[1];
+      const rusher = full[0] || (t.match(new RegExp('^(' + NAME + ')')) || [])[1];
       const rPos = rosterFind(rusher, offId)?.pos || '';
       const ri = scr || rPos === 'QB' ? 5 : rPos === 'WR' ? 8 : 6;
       const R = O[ri];
@@ -779,6 +793,8 @@ const Field = (() => {
       phases.push([0.85, Math.max(.7, gap / 7)], [1, gone > 0.5 ? runTime(gone) : .5]);
       endXY = retXY; result = own ? 'Fumble, kept' : 'Fumble lost';
     }
+    // Whoever has the ball is always drawn, even when the text doesn't give a name we can read.
+    if (carrier) carrier.key = true; else if (/^Field Goal/.test(type)) O[5].key = true;
     const ms = retime(phases, [...O, ...Dd], ball, trails);
     // Nobody outruns a real player: supporting players who can't get there in time fall short instead.
     for (const p of [...O, ...Dd]) if (!p.key && !p.real) for (let i = 1; i < p.kf.length; i++) {
@@ -1148,7 +1164,7 @@ const Field = (() => {
       if (F.key !== k) { F.key = k; F.scene = null; empty(msg); $('fsit').innerHTML = `<b>${esc(head)}</b>Plays draw here as they happen.`; }
       return;
     }
-    if (!rosterIdx && !F.indexAsked) { F.indexAsked = true; loadIndex().then(() => { if (F.scene) show({ev:F.scene.evId, pl:F.scene.pl}, false); }).catch(() => {}); }
+    if (!rosterIdx && !F.indexAsked) { F.indexAsked = true; loadIndex().then(() => { if (F.scene) show({ev:F.scene.evId, pl:F.scene.pl}, false); render(); }).catch(() => {}); }
     const k = keyOf(tg.ev, tg.pl);
     buttons();
     if (k === F.key) return;
@@ -1193,7 +1209,7 @@ function renderTeam(totals, replay) {
     const when = replay ? '' : !ev ? (S.loaded ? 'Bye or no game' : '') : state === 'pre' ? new Date(ev.date).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) : state === 'in' ? ev.status.type.shortDetail : 'Final';
     if (!replay && (!ev || state !== 'post')) left++;
     const opp = ev ? ev.competitions[0].competitors.find(c => c.team.id !== x.p.teamId)?.team.abbreviation : '';
-    return `<li class="${state === 'in' ? 'live' : ''}"><span class="slot">${esc(x.slot || x.p.pos)}</span><img class="face" alt="" src="${esc(safeUrl(x.p.face))}"><span class="nm">${esc(x.p.name)}<small>${esc(x.p.teamAbbr)}${opp ? ' vs ' + esc(opp) : ''}${when ? ' · ' + esc(when) : ''}</small></span>${x.proj != null ? `<span class="proj">${esc(x.proj.toFixed(1))}</span>` : '<span class="proj"></span>'}<b class="pt">${esc(v.toFixed(1))}</b></li>`;
+    return `<li class="${state === 'in' ? 'live' : ''}"><span class="slot">${esc(x.slot || x.p.pos)}</span><img class="face" alt="" src="${esc(faceUrl(x.p))}"><span class="nm">${esc(x.p.name)}<small>${esc(x.p.teamAbbr)}${opp ? ' vs ' + esc(opp) : ''}${when ? ' · ' + esc(when) : ''}</small></span>${x.proj != null ? `<span class="proj">${esc(x.proj.toFixed(1))}</span>` : '<span class="proj"></span>'}<b class="pt">${esc(v.toFixed(1))}</b></li>`;
   }).join('') + (replay ? '' : S.defs.map(d => {
     const r = dst[d.id], v = r ? r.pts : 0; tot += v;
     const ev = gameFor(d.id), state = ev?.status.type.state;

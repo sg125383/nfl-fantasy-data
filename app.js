@@ -404,7 +404,7 @@ function render() {
 
   const live = S.events.some(ev => ev.status.type.state === 'in');
   $('live').className = live ? 'on' : '';
-  $('live').lastElementChild.textContent = live ? 'Live' : S.loaded ? 'No live games' : 'Loading';
+  $('live').lastElementChild.textContent = live ? 'Live' : !S.loaded ? 'Loading' : primeView() ? 'No live games' : nf ? 'None of yours live' : '';
 
   put('games', S.events.map(ev => {
     const c = ev.competitions[0], h = c.competitors.find(x => x.homeAway === 'home'), a = c.competitors.find(x => x.homeAway === 'away');
